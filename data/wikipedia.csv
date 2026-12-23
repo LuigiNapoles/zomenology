@@ -44,7 +44,6 @@ id,descripcion,articulo,seccion_articulo,visitas_30d
 248,Maximilien Robespierre,Maximilien Robespierre,,13031
 1330,Nicolaus Copernicus,Nicolás Copérnico,,12932
 170,Benjamin Franklin,Benjamin Franklin,,12724
-7549,Benjamin Franklin,Benjamin Franklin,,12724
 1496,Louis XV,Luis XV de Francia,,12302
 6424,Olmeca,Cultura olmeca,,12145
 1264,Imperio Mexica,Imperio azteca,,11999
@@ -66,7 +65,6 @@ id,descripcion,articulo,seccion_articulo,visitas_30d
 7660,Manuel de Falla,Manuel de Falla,,8232
 1418,Conquista de América,Conquista de América,,8119
 9882,Código de Hammurabi,Código de Hammurabi,,8119
-164,Apartheid,Apartheid,,7914
 7538,Montesquieu,Montesquieu,,7811
 7856,Australopithecus,Australopithecus,,7775
 5704,Herodes el Grande,Herodes I el Grande,,7628
@@ -105,7 +103,7 @@ id,descripcion,articulo,seccion_articulo,visitas_30d
 174,Ducado de Borgoña,Ducado de Borgoña,,4811
 10490,Eucariotas,Eukaryota,,4731
 6884,Éxodo,Éxodo,,4681
-7158,Guerra franco-prusiana,Guerra franco-prusiana,,4636
+55,Guerra franco-prusiana,Guerra franco-prusiana,,4636
 1324,Pedro de Alvarado,Pedro de Alvarado,,4625
 2810,Califato abbasí,Califato abasí,,4520
 6906,Edad del bronce,Edad del Bronce,,4495
@@ -160,7 +158,6 @@ id,descripcion,articulo,seccion_articulo,visitas_30d
 5746,Galba,Galba,,3242
 442,Mariano José de Larra,Mariano José de Larra,,3220
 5393,Edad del hierro,Edad del Hierro,,3218
-101,Guerra ruso-japonesa,Guerra ruso-japonesa,,3161
 8481,Imperio Almorávide,Almorávides,,3134
 10514,Cámbrico,Cámbrico,,3099
 252,Revolución,Revolución,,3087
@@ -320,12 +317,10 @@ id,descripcion,articulo,seccion_articulo,visitas_30d
 7533,Christian Huygens,Christiaan Huygens,,1180
 440,Abbé Sieyès,Emmanuel-Joseph Sieyès,,1179
 600,Juan de Grijalva,Juan de Grijalva,,1168
-943,Imperio Ashanti,Imperio asante,,1167
 2429,Upanishads,Upanishad,,1139
 1148,Evangelista Torricelli,Evangelista Torricelli,,1129
 1650,Eugenio IV,Eugenio IV,,1104
 5295,Sedecías de Judá,Sedecías de Judá,,1103
-944,Reino de Dahomey,Reino de Dahomey,,1100
 1597,Concilio de Constanza,Concilio de Constanza,,1084
 8427,Balduino I de Jerusalén,Balduino I de Jerusalén,,1083
 10715,Eoceno,Eoceno,,1081
@@ -334,7 +329,7 @@ id,descripcion,articulo,seccion_articulo,visitas_30d
 7452,Reino Lombardo,Reino lombardo,,1048
 2902,Ducado de Normandía,Ducado de Normandía,,1037
 7199,John Snow,John Snow,,1023
-132,Egipto otomano,Eyalato de Egipto,,1020
+330,Egipto otomano,Eyalato de Egipto,,1020
 6866,Reino de Mitanni,Mitani,,1020
 1285,Thomas Müntzer,Thomas Müntzer,,984
 581,República de Tlaxcallan,República de Tlaxcallan,,981

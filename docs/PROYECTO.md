@@ -108,7 +108,7 @@ Cabecera del JSON: `{"version":1,"generated":"<fecha>","macros":[…],"sections"
 
 | # | Macrocategoría | Secciones del CSV |
 | --- | --- | --- |
-| 0 | Tiempo profundo | Prehistoria (-2'58 Ma) |
+| 0 | Tiempo profundo | Prehistoria (-2'58 Ma); desde 12/2026: 1. Prehistoria (-541 Ma), 2. Prehistoria (540-2'58 Ma) |
 | 1 | Paleolítico | Paleolítico Inicial-Medio, Paleolítico Final |
 | 2 | Neolítico | Neolítico inicial (11'6 - 7'5 ka BP), Neolítico inicial (-5500), Neolítico medio, Neolítico final |
 | 3 | Próximo Oriente antiguo | Las 9 secciones «Antigua próx oriente» |
@@ -116,12 +116,14 @@ Cabecera del JSON: `{"version":1,"generated":"<fecha>","macros":[…],"sections"
 | 5 | Mundo clásico | Las 7 secciones «Clásica (…)» |
 | 6 | Edad Media | Las 10 secciones «Medieval (…)» |
 | 7 | Edad Moderna | Moerna (1492-1550), (1551-1648), (1649-1789) |
-| 8 | Edad Contemporánea | Contempt (1790-1850), Contempt (1851-) |
+| 8 | Edad Contemporánea | Contempt (…); desde 12/2026 también Actual (…) y Mundial (1901-…) |
 | 9 | Mundo extraeuropeo | América (1d.c-), Asia (1 d.C-), África (1 d.C-), Historia extraeuropea (-1 a.C) |
 | 10 | Geografía | Geografía (-1900), (1901-1950), (1951-2026) |
-| 11 | Temas | Historia Arte, Historia Literatura, Ciencia pura y medicina, Ciencia aplicada, Historia filosofía y pensamiento, Biblia, Historia España |
+| 11 | Temas | Historia Arte, Historia Literatura, Ciencia pura y medicina, Ciencia aplicada, Historia filosofía y pensamiento, Biblia, Historia España; desde 12/2026: Arte […], Iberia (…), Historia Iberia (…), Historia, filosofía y pensamiento (…), Personajes (…), Mundial [Wengrow] (-1900) |
 
 Dentro de «Temas», cada sección sigue siendo filtrable por separado.
+
+> **Actualización del 23/12/2026:** el PDF nuevo (690 páginas) da 103 secciones con una etiqueta entre corchetes (p. ej. «Asia (2021-) [Singh]»), que de momento se muestra tal cual. Los eventos que siguen en el PDF conservan su id; los nuevos empiezan en 10873.
 
 **Tamaño esperado**: unos 1,2 MB sin comprimir y 300 KB con gzip, servido comprimido por el hosting.
 

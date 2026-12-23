@@ -33,10 +33,12 @@ describe('buscador', () => {
     expect(new Set(a)).toEqual(new Set(b));
     for (const id of [7, 51, 52]) expect(c).toContain(id);
     // Lo más parecido va primero: los eventos de Haussmann encabezan las tres búsquedas
-    // («Haussmannismo» es otra palabra y solo entra por prefijo con la grafía correcta).
+    // (14707: «Georges-Eugène Haussmann (1809)…»; «Haussmannismo» es otra palabra y solo
+    // entra por prefijo con la grafía correcta).
     for (const list of [a, b])
-      expect(new Set(list.slice(0, 4))).toEqual(new Set([7, 51, 52, 2106]));
-    expect(new Set(c.slice(0, 3))).toEqual(new Set([7, 51, 52]));
+      expect(new Set(list.slice(0, 4))).toEqual(new Set([7, 51, 52, 14707]));
+    for (const list of [a, b]) expect(list).toContain(2106);
+    expect(new Set(c.slice(0, 4))).toEqual(new Set([7, 51, 52, 14707]));
   });
 
   it('distancia y parecido entre palabras', () => {

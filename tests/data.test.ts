@@ -34,8 +34,8 @@ describe('datos generados', () => {
     }
   });
 
-  it('asigna macrocategoría a las 57 secciones', () => {
-    expect(events.sections).toHaveLength(57);
+  it('asigna macrocategoría a las 103 secciones', () => {
+    expect(events.sections).toHaveLength(103);
     expect(events.macros).toHaveLength(12);
     for (const s of events.sections) {
       expect(s.macro).toBeGreaterThanOrEqual(0);

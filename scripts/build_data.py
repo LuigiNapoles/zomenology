@@ -43,6 +43,8 @@ MACROS = [
 # El orden importa: «Antigua próx oriente» va antes que «Antigua (».
 SECTION_RULES: list[tuple[str, int]] = [
     ("Prehistoria (", 0),
+    ("1. Prehistoria (", 0),
+    ("2. Prehistoria (", 0),
     ("Paleolítico ", 1),
     ("Neolítico ", 2),
     ("Antigua próx oriente ", 3),
@@ -51,18 +53,26 @@ SECTION_RULES: list[tuple[str, int]] = [
     ("Medieval (", 6),
     ("Moerna (", 7),
     ("Contempt (", 8),
+    ("Actual (", 8),
+    ("Mundial (", 8),
     ("América (", 9),
     ("Asia (", 9),
     ("África (", 9),
     ("Historia extraeuropea (", 9),
     ("Geografía (", 10),
+    # Temas (actualización del 23/12/2026: las secciones llevan una etiqueta «[…]»).
+    ("Mundial [", 11),
+    ("Arte [", 11),
+    ("Iberia (", 11),
+    ("Historia Iberia (", 11),
+    ("Historia Literatura", 11),
+    ("Historia, filosofía y pensamiento", 11),
+    ("Ciencia pura y medicina", 11),
+    ("Ciencia aplicada (", 11),
+    ("Personajes (", 11),
 ]
 THEME_SECTIONS = {
     "Historia Arte",
-    "Historia Literatura",
-    "Ciencia pura y medicina",
-    "Ciencia aplicada (ingeniería y tecnología)",
-    "Historia, filosofía y pensamiento",
     "Biblia",
     "Historia España",
 }
