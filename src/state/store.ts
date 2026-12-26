@@ -1,3 +1,4 @@
+import type { SearchHit } from '../data/search';
 import type { ThemeMode } from '../themes/theme';
 import { DEFAULT_FILTERS, type Filters } from './filters';
 import {
@@ -21,12 +22,13 @@ type Listener = () => void;
 
 /**
  * Lo que muestra el panel: la ficha de un evento del eje (índice en events.json), la de un
- * evento sin fecha (índice en undated.json) o la lista de una burbuja.
+ * evento sin fecha (índice en undated.json), la lista de una burbuja o la de una búsqueda.
  */
 export type Selection =
   | { kind: 'event'; index: number }
   | { kind: 'undated'; index: number }
   | { kind: 'list'; members: number[] }
+  | { kind: 'results'; query: string; hits: readonly SearchHit[] }
   | null;
 
 function easeOutCubic(k: number): number {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { SearchHit, SearchIndex } from '../data/search';
+import { MAX_RESULTS, type SearchHit, type SearchIndex } from '../data/search';
 import type { DataFile, TimelineEvent } from '../data/types';
-import { formatOriginalDate } from '../format/dates';
+import { formatNumber, formatOriginalDate } from '../format/dates';
 import type { Store } from '../state/store';
 import type { PreparedEvents } from '../timeline/prepare';
 import { focusEvent } from './EventPanel';
@@ -28,7 +28,11 @@ export function SearchBox({ store, index, file, undated, data }: Props) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const hits: SearchHit[] = useMemo(() => (index ? index.search(query) : []), [index, query]);
+  const all: SearchHit[] = useMemo(() => (index ? index.searchAll(query) : []), [index, query]);
+  const hits = all.slice(0, MAX_RESULTS);
+  /** Tras los resultados, una opción más abre la lista completa en el panel. */
+  const hasMore = all.length > hits.length;
+  const optionCount = hits.length + (hasMore ? 1 : 0);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -60,11 +64,16 @@ export function SearchBox({ store, index, file, undated, data }: Props) {
     setOpen(false);
   };
 
+  const showAll = () => {
+    store.select({ kind: 'results', query: query.trim(), hits: all });
+    setOpen(false);
+  };
+
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setOpen(true);
-      setActive((a) => Math.min(a + 1, hits.length - 1));
+      setActive((a) => Math.min(a + 1, optionCount - 1));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActive((a) => Math.max(a - 1, 0));
@@ -73,6 +82,9 @@ export function SearchBox({ store, index, file, undated, data }: Props) {
       if (hit) {
         e.preventDefault();
         choose(hit);
+      } else if (hasMore && active === hits.length) {
+        e.preventDefault();
+        showAll();
       }
     } else if (e.key === 'Escape') {
       if (open && query) {
@@ -93,13 +105,15 @@ export function SearchBox({ store, index, file, undated, data }: Props) {
         ref={inputRef}
         type="search"
         class="search-input"
-        placeholder="Buscar eventos ( / )"
-        aria-label="Buscar eventos"
+        placeholder="Buscar texto o año ( / )"
+        aria-label="Buscar eventos por texto o año"
         role="combobox"
         list={undefined}
         aria-expanded={showList}
         aria-controls={listId}
-        aria-activedescendant={showList && hits[active] ? `search-hit-${active}` : undefined}
+        aria-activedescendant={
+          showList && active < optionCount ? `search-hit-${active}` : undefined
+        }
         autocomplete="off"
         value={query}
         onInput={(e) => {
@@ -139,6 +153,21 @@ export function SearchBox({ store, index, file, undated, data }: Props) {
               </li>
             );
           })}
+          {hasMore && (
+            <li
+              id={`search-hit-${hits.length}`}
+              role="option"
+              aria-selected={active === hits.length}
+              class={active === hits.length ? 'search-all active' : 'search-all'}
+              onMouseDown={(ev) => {
+                ev.preventDefault();
+                showAll();
+              }}
+              onMouseEnter={() => setActive(hits.length)}
+            >
+              Ver los {formatNumber(all.length, 0)} resultados
+            </li>
+          )}
         </ul>
       )}
     </div>

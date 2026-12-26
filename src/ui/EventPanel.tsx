@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DataFile, TimelineEvent } from '../data/types';
-import { DATE_TYPE_NAMES, formatDuration, formatOriginalDate } from '../format/dates';
+import { DATE_TYPE_NAMES, formatDuration, formatNumber, formatOriginalDate } from '../format/dates';
 import { LEARN } from '../features/flags';
 import { compileFilter } from '../state/filters';
 import { eventHash } from '../state/persist';
-import type { Store } from '../state/store';
+import type { Selection, Store } from '../state/store';
 import { macroColor } from '../themes/macros';
 import { viewForEvent } from '../timeline/focus';
 import type { PreparedEvents } from '../timeline/prepare';
@@ -28,6 +28,10 @@ function useStoreState(store: Store) {
   );
   return state;
 }
+
+type ResultsSelection = Extract<Selection, { kind: 'results' }>;
+/** Resultados que se añaden a la lista cada vez. */
+const RESULTS_PAGE = 100;
 
 /** Enlace directo al evento: …/#e42 (sin otros parámetros que traiga la dirección). */
 export function eventLink(id: number): string {
@@ -96,6 +100,15 @@ export function EventPanel({ store, file, undated, data }: Props) {
   }, [selection]);
   /** «¿Qué pasaba a la vez?» sigue abierto al saltar de un evento a otro, hasta cerrar la ficha. */
   const [showWith, setShowWith] = useState(false);
+
+  /** Última lista de resultados: desde una ficha se puede volver a ella, hasta cerrar el panel. */
+  const results = useRef<ResultsSelection | null>(null);
+  const [shown, setShown] = useState(RESULTS_PAGE);
+  if (!selection) results.current = null;
+  else if (selection.kind === 'results' && selection !== results.current) {
+    results.current = selection;
+    if (shown !== RESULTS_PAGE) setShown(RESULTS_PAGE);
+  }
 
   useEffect(() => {
     setCopied(false);
@@ -186,6 +199,55 @@ export function EventPanel({ store, file, undated, data }: Props) {
     );
   }
 
+  if (selection.kind === 'results') {
+    return (
+      <div {...panelProps}>
+        {handle}
+        <div class="panel-bar">
+          <span class="panel-spacer" />
+          <button type="button" class="icon-button" aria-label="Cerrar" onClick={close}>
+            ×
+          </button>
+        </div>
+        <h2 id="panel-title" class="panel-title" tabIndex={-1} ref={titleRef}>
+          {formatNumber(selection.hits.length, 0)} resultados de «{selection.query}»
+        </h2>
+        <ul class="group-list">
+          {selection.hits.slice(0, shown).map((hit) => {
+            const e = (hit.dated ? data.events[hit.index] : undated.events[hit.index]) as
+              TimelineEvent | undefined;
+            if (!e) return null;
+            return (
+              <li key={e.id}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    hit.dated
+                      ? focusEvent(store, data, hit.index)
+                      : store.select({ kind: 'undated', index: hit.index })
+                  }
+                >
+                  <span class="group-date">
+                    {hit.dated ? formatOriginalDate(e.f, e.e) : 'Sin fecha'} ·{' '}
+                    {file.sections[e.s]?.label}
+                  </span>
+                  <span>{e.d}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {shown < selection.hits.length && (
+          <div class="panel-actions">
+            <button type="button" onClick={() => setShown(shown + RESULTS_PAGE)}>
+              Mostrar más ({formatNumber(selection.hits.length - shown, 0)} restantes)
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   const isDated = selection.kind === 'event';
   const index = selection.index;
   const e = (isDated ? data.events[index] : undated.events[index]) as TimelineEvent | undefined;
@@ -260,6 +322,11 @@ export function EventPanel({ store, file, undated, data }: Props) {
         </span>
       </div>
 
+      {results.current && (
+        <button type="button" class="panel-back" onClick={() => store.select(results.current)}>
+          ← Volver a los resultados
+        </button>
+      )}
       <p class="panel-kicker">
         <span class="swatch" style={{ background: macroColor(macro) }} />
         {file.macros[macro]}

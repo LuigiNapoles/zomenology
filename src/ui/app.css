@@ -757,6 +757,32 @@ input[type='text'] {
   padding: 8px 10px;
 }
 
+.search-all {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  color: var(--accent-text);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.search-all.active {
+  background: var(--hover);
+}
+
+.panel-back {
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-text);
+  font-size: 15px;
+  cursor: pointer;
+}
+
 /* ---------- Filtros ---------- */
 
 .filters {
