@@ -4,8 +4,10 @@ import { MIN_SEPARATION, clusterOverflow, type Bubble, type OverflowItem } from 
 export const ROW_HEIGHT = 20;
 /** Margen arriba y abajo de cada carril. */
 export const LANE_PADDING = 3;
-/** Filas máximas por carril (contando la de burbujas). */
-export const MAX_ROWS = 8;
+/** Filas con las que se empieza a colocar cada carril; si sobra alto, puede tener más. */
+export const BASE_ROWS = 8;
+/** Vueltas como mucho para repartir el alto entre los carriles. */
+const MAX_PASSES = 4;
 /** Separación entre el marcador y su etiqueta a la derecha. */
 export const LABEL_GAP = 4;
 /** Margen interior de la etiqueta dentro de una barra. */
@@ -173,6 +175,10 @@ export function placeLane(
 }
 
 interface LaneResult {
+  /** Máximo de filas con el que se colocó. */
+  cap: number;
+  /** Con más filas enseñaría más: hay eventos en pantalla escondidos en burbujas o sin nombre. */
+  wantsMore: boolean;
   placement: LanePlacement;
   eventRows: number;
   /** Filas totales, incluida la de burbujas. */
@@ -189,11 +195,45 @@ function layoutLane(
 ): LaneResult {
   const full = placeLane(items, cap, winLeft, winRight, wideFrom);
   if (full.overflow.length === 0) {
-    return { placement: full, eventRows: full.rowsUsed, rows: full.rowsUsed };
+    const unnamed = new Set<number>();
+    for (const p of full.placed) if (p.label === 'none') unnamed.add(p.index);
+    const wantsMore =
+      unnamed.size > 0 &&
+      items.some((it) => it.onScreen !== false && it.labelWidth > 0 && unnamed.has(it.index));
+    return { cap, wantsMore, placement: full, eventRows: full.rowsUsed, rows: full.rowsUsed };
   }
-  const eventRows = cap - 1;
-  const reduced = placeLane(items, eventRows, winLeft, winRight, wideFrom);
-  return { placement: reduced, eventRows: reduced.rowsUsed, rows: reduced.rowsUsed + 1 };
+  const reduced = placeLane(items, cap - 1, winLeft, winRight, wideFrom);
+  return {
+    cap,
+    wantsMore: reduced.overflow.some((it) => it.onScreen !== false),
+    placement: reduced,
+    eventRows: reduced.rowsUsed,
+    rows: reduced.rowsUsed + 1,
+  };
+}
+
+/**
+ * Reparte `budget` filas entre carriles que piden `demands` (Infinity = todas las que haya):
+ * el mayor tope común que cabe; las filas sueltas van a los primeros carriles que las pidan.
+ */
+export function shareRows(demands: readonly number[], budget: number): number[] {
+  const caps = demands.map(() => 0);
+  let left = budget;
+  let open = demands.map((_, i) => i).filter((i) => (demands[i] as number) > 0);
+  while (left > 0 && open.length > 0) {
+    const share = Math.floor(left / open.length);
+    if (share === 0) {
+      for (const i of open.slice(0, left)) caps[i] = (caps[i] as number) + 1;
+      break;
+    }
+    for (const i of open) {
+      const extra = Math.min(share, (demands[i] as number) - (caps[i] as number));
+      caps[i] = (caps[i] as number) + extra;
+      left -= extra;
+    }
+    open = open.filter((i) => (caps[i] as number) < (demands[i] as number));
+  }
+  return caps;
 }
 
 function toOverflow(item: LayoutItemInput): OverflowItem {
@@ -228,35 +268,27 @@ export function layoutLanes(
     .filter((l) => l.list.some((item) => item.onScreen !== false));
   if (lanes.length === 0) return [];
 
-  let results = lanes.map((l) => layoutLane(l.list, MAX_ROWS, winLeft, winRight, wideFrom));
   const budget = Math.max(
     lanes.length,
     Math.floor((height - lanes.length * 2 * LANE_PADDING) / ROW_HEIGHT),
   );
-  const total = (caps: number[]) =>
-    results.reduce((sum, r, i) => sum + Math.min(r.rows, caps[i] as number), 0);
-
-  if (results.reduce((sum, r) => sum + r.rows, 0) > budget) {
-    // Mayor tope común que cabe; las filas sobrantes van a los primeros carriles que las pidan.
-    let cap = 1;
-    for (let c = MAX_ROWS; c >= 1; c--) {
-      if (total(lanes.map(() => c)) <= budget) {
-        cap = c;
-        break;
-      }
-    }
-    const caps = lanes.map(() => cap);
-    let left = budget - total(caps);
-    results.forEach((r, i) => {
-      if (left > 0 && r.rows > cap) {
-        caps[i] = cap + 1;
-        left--;
-      }
-    });
+  let results = lanes.map((l) => layoutLane(l.list, BASE_ROWS, winLeft, winRight, wideFrom));
+  // Se reparte el alto según lo que pide cada carril. Al dar más filas a uno puede que no las
+  // use todas, y entonces se vuelven a repartir las que sobran.
+  for (let pass = 0; pass < MAX_PASSES; pass++) {
+    const caps = shareRows(
+      results.map((r) => (r.wantsMore ? Infinity : r.rows)),
+      budget,
+    );
+    let changed = false;
     results = results.map((r, i) => {
-      const c = caps[i] as number;
-      return r.rows > c ? layoutLane(lanes[i]?.list ?? [], c, winLeft, winRight, wideFrom) : r;
+      const cap = caps[i] as number;
+      const fits = r.rows <= cap && (!r.wantsMore || r.cap === cap);
+      if (fits) return r;
+      changed = true;
+      return layoutLane(lanes[i]?.list ?? [], cap, winLeft, winRight, wideFrom);
     });
+    if (!changed) break;
   }
 
   let top = 0;

@@ -6,9 +6,9 @@ import { MIN_SEPARATION } from '../src/timeline/cluster';
 import {
   INSIDE_PAD,
   LANE_PADDING,
-  MAX_ROWS,
   ROW_HEIGHT,
   placeLane,
+  shareRows,
   type LaneLayout,
 } from '../src/timeline/layout';
 import { prepareEvents } from '../src/timeline/prepare';
@@ -111,6 +111,16 @@ describe('placeLane', () => {
   });
 });
 
+describe('shareRows', () => {
+  it('reparte por igual y da lo que sobra a quien lo pide', () => {
+    expect(shareRows([Infinity, Infinity], 40)).toEqual([20, 20]);
+    expect(shareRows([2, Infinity, 5], 40)).toEqual([2, 33, 5]);
+    expect(shareRows([Infinity, Infinity, Infinity], 8)).toEqual([3, 3, 2]);
+    expect(shareRows([1, 2], 40)).toEqual([1, 2]);
+    expect(shareRows([9, 9, 9], 3)).toEqual([1, 1, 1]);
+  });
+});
+
 describe('colocación con los datos reales', () => {
   for (const { name, view } of views()) {
     it(`sin solapes y sin perder eventos: ${name}`, () => {
@@ -122,7 +132,6 @@ describe('colocación con los datos reales', () => {
         expect(lane.top).toBeGreaterThanOrEqual(prevBottom);
         prevBottom = lane.top + lane.height;
         const totalRows = lane.eventRows + (lane.bubbleRow >= 0 ? 1 : 0);
-        expect(totalRows).toBeLessThanOrEqual(MAX_ROWS);
         expect(lane.height).toBe(totalRows * ROW_HEIGHT + 2 * LANE_PADDING);
 
         // Elementos de una misma fila (marcador + etiqueta) sin solaparse.
@@ -179,6 +188,29 @@ describe('colocación con los datos reales', () => {
       expect(bottom).toBeLessThanOrEqual(
         Math.max(500, layout.lanes.length * (ROW_HEIGHT + 2 * LANE_PADDING)),
       );
+    }
+  });
+
+  it('usa el alto de la página mientras queden eventos escondidos', () => {
+    for (const height of [480, 760, 1150]) {
+      for (const { name, view } of views()) {
+        const layout = layoutFor(view, W, height);
+        const left = view.center - view.span / 2;
+        const k = W / view.span;
+        const onScreen = (i: number) => {
+          const m = markerExtent(prepared, coords[view.mode], i, left, k);
+          return m.x1 >= 0 && m.x0 <= W;
+        };
+        const hidden = layout.lanes.some((l) =>
+          l.bubbles.some((b) => !b.single && b.members.some(onScreen)),
+        );
+        if (!hidden) continue;
+        const bottom = layout.lanes.reduce((m, l) => Math.max(m, l.top + l.height), 0);
+        // Como mucho queda sin usar una fila por carril.
+        expect(height - bottom, `${name} (alto ${height})`).toBeLessThan(
+          (layout.lanes.length + 1) * ROW_HEIGHT,
+        );
+      }
     }
   });
 
