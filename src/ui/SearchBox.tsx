@@ -3,7 +3,9 @@ import { MAX_RESULTS, type SearchHit, type SearchIndex } from '../data/search';
 import type { DataFile, TimelineEvent } from '../data/types';
 import { formatNumber } from '../format/dates';
 import { formatEventDate } from '../format/readable';
+import { buildHighlight } from '../state/highlight';
 import type { Store } from '../state/store';
+import { viewForRange } from '../timeline/focus';
 import type { PreparedEvents } from '../timeline/prepare';
 import { focusEvent } from './EventPanel';
 
@@ -31,8 +33,8 @@ export function SearchBox({ store, index, file, undated, data }: Props) {
   const [active, setActive] = useState(0);
   const all: SearchHit[] = useMemo(() => (index ? index.searchAll(query) : []), [index, query]);
   const hits = all.slice(0, MAX_RESULTS);
-  /** Tras los resultados, una opción más abre la lista completa en el panel. */
-  const hasMore = all.length > hits.length;
+  /** Tras los resultados, una opción más abre la lista en el panel y los resalta en el eje. */
+  const hasMore = all.length > 1;
   const optionCount = hits.length + (hasMore ? 1 : 0);
 
   useEffect(() => {
@@ -42,6 +44,7 @@ export function SearchBox({ store, index, file, undated, data }: Props) {
         const focus = () => {
           inputRef.current?.focus();
           inputRef.current?.select();
+          setOpen(true);
         };
         // Con la barra lateral plegada, el buscador está oculto: primero se despliega.
         if (store.sidebarCollapsed && window.matchMedia('(min-width: 768px)').matches) {
@@ -59,6 +62,8 @@ export function SearchBox({ store, index, file, undated, data }: Props) {
   useEffect(() => setActive(0), [query]);
 
   const choose = (hit: SearchHit) => {
+    // Lo resaltado de otra búsqueda ya no viene a cuento.
+    if (store.highlight && store.highlight.query !== query.trim()) store.setHighlight(null);
     if (hit.dated) focusEvent(store, data, hit.index);
     else store.select({ kind: 'undated', index: hit.index });
     // Sin blur: la ficha se lleva el foco a su título y, al cerrarla, vuelve al buscador.
@@ -66,7 +71,12 @@ export function SearchBox({ store, index, file, undated, data }: Props) {
   };
 
   const showAll = () => {
+    // En pantallas táctiles, que al cerrar la lista no vuelva el foco aquí y salga el teclado.
+    if (window.matchMedia('(pointer: coarse)').matches) inputRef.current?.blur();
+    const highlight = buildHighlight(query.trim(), all, data);
+    store.setHighlight(highlight);
     store.select({ kind: 'results', query: query.trim(), hits: all });
+    if (highlight) store.animateTo(viewForRange(highlight.start, highlight.end, store.view.mode));
     setOpen(false);
   };
 
@@ -121,7 +131,8 @@ export function SearchBox({ store, index, file, undated, data }: Props) {
           setQuery(e.currentTarget.value);
           setOpen(true);
         }}
-        onFocus={() => setOpen(true)}
+        // Al tocarlo, no al recibir el foco: cerrar una ficha lo devuelve aquí y taparía el eje.
+        onClick={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         onKeyDown={onKeyDown}
       />
@@ -165,7 +176,7 @@ export function SearchBox({ store, index, file, undated, data }: Props) {
               }}
               onMouseEnter={() => setActive(hits.length)}
             >
-              Ver los {formatNumber(all.length, 0)} resultados
+              Ver y resaltar los {formatNumber(all.length, 0)} resultados
             </li>
           )}
         </ul>

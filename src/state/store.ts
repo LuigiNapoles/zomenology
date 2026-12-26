@@ -1,6 +1,7 @@
 import type { SearchHit } from '../data/search';
 import type { ThemeMode } from '../themes/theme';
 import { DEFAULT_FILTERS, type Filters } from './filters';
+import type { Highlight } from './highlight';
 import {
   clampView,
   fullView,
@@ -44,6 +45,8 @@ export class Store {
   view: View;
   selection: Selection = null;
   filters: Filters = DEFAULT_FILTERS;
+  /** Búsqueda resaltada en el eje; sigue al abrir y cerrar fichas, hasta quitarla. */
+  highlight: Highlight | null = null;
   /** Modo claro u oscuro. */
   theme: ThemeMode = 'light';
   /** Barra lateral plegada (solo iconos). */
@@ -77,6 +80,11 @@ export class Store {
 
   setFilters(filters: Filters): void {
     this.filters = filters;
+    this.emit();
+  }
+
+  setHighlight(highlight: Highlight | null): void {
+    this.highlight = highlight;
     this.emit();
   }
 

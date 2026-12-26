@@ -75,6 +75,13 @@ export function Minimap({ store }: Props) {
         }
       });
 
+      // Dónde caen los eventos de la búsqueda resaltada: una marca por píxel como mucho.
+      if (store.highlight) {
+        const marks = new Set(store.highlight.marks.map((t) => Math.round(minimapX(t, width))));
+        ctx.fillStyle = accent;
+        for (const x of marks) ctx.fillRect(x - 1, height - 8, 2, 8);
+      }
+
       // Ventana visible del eje principal, en terracota.
       const { x0, x1 } = windowRect(store.view, store.width, width);
       const box = new Path2D();

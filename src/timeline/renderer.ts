@@ -102,6 +102,8 @@ interface DrawBubble {
   /** Centro en coordenada de escala (para recolocarla al desplazar). */
   uCenter: number;
   single: boolean;
+  /** Contiene algún evento resaltado. */
+  lit: boolean;
 }
 
 interface DrawLane extends LaneBox {
@@ -123,6 +125,19 @@ interface Label {
   x: number;
   y: number;
   type: string | undefined;
+  dim: boolean;
+}
+
+/** Opacidad de lo que no está resaltado mientras hay una búsqueda resaltada. */
+const DIM_ALPHA = 0.35;
+
+/** Marcadores de un carril que se pintan igual (atenuados o no). */
+class MarkerPaths {
+  bars = new Path2D();
+  approxBars = new Path2D();
+  dots = new Path2D();
+  approxDots = new Path2D();
+  tails: { x: number; y: number; dir: number }[] = [];
 }
 
 let sharedMeasurer: CanvasRenderingContext2D | null = null;
@@ -163,6 +178,7 @@ export class TimelineRenderer {
   private theme: CanvasTheme | null = null;
   private filter: ((i: number) => boolean) | null = null;
   private focus: Target | null = null;
+  private highlight: ReadonlySet<number> | null = null;
 
   /** Duración del último pintado, en ms. */
   lastDrawMs = 0;
@@ -214,6 +230,13 @@ export class TimelineRenderer {
   /** Solo se pintan los eventos que pasan el filtro (null = todos). */
   setFilter(filter: ((i: number) => boolean) | null): void {
     this.filter = filter;
+    this.layout = null;
+    this.requestDraw();
+  }
+
+  /** Eventos resaltados (null = ninguno): se colocan primero y el resto se atenúa. */
+  setHighlight(events: ReadonlySet<number> | null): void {
+    this.highlight = events;
     this.layout = null;
     this.requestDraw();
   }
@@ -351,6 +374,7 @@ export class TimelineRenderer {
       laneHeight,
       this.labelWidth,
       this.filter ?? undefined,
+      this.highlight,
     );
     const lanes: DrawLane[] = base.lanes.map((lane) => {
       const rowItems: PlacedItem[][] = Array.from({ length: lane.eventRows }, () => []);
@@ -367,6 +391,7 @@ export class TimelineRenderer {
           members: b.members,
           uCenter: base.left + b.center / base.k,
           single: b.single,
+          lit: this.highlight !== null && b.members.some((i) => this.highlight?.has(i)),
         })),
       };
     });
@@ -436,6 +461,41 @@ export class TimelineRenderer {
     this.mark('axis', m);
     this.lastDrawMs = performance.now() - t0;
     this.onDraw?.(this.lastDrawMs);
+  }
+
+  /** Pinta los marcadores: relleno del carril y borde `stroke` de grosor `line`. */
+  private drawMarkers(
+    paths: MarkerPaths,
+    fill: string,
+    color: string,
+    stroke: string,
+    line: number,
+  ): void {
+    const { ctx } = this;
+    ctx.lineWidth = line;
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.fill(paths.bars);
+    ctx.stroke(paths.bars);
+    ctx.fill(paths.approxBars);
+    ctx.fill(paths.approxDots);
+    ctx.setLineDash([3, 2]);
+    ctx.stroke(paths.approxBars);
+    ctx.lineWidth = Math.max(line, 1.5);
+    ctx.stroke(paths.approxDots);
+    ctx.setLineDash([]);
+    ctx.fillStyle = color;
+    ctx.fill(paths.dots);
+    if (stroke !== color) ctx.stroke(paths.dots);
+
+    // Rangos abiertos: cola que se desvanece hacia donde no hay fecha.
+    for (const t of paths.tails) {
+      const gradient = ctx.createLinearGradient(t.x, 0, t.x + t.dir * TAIL, 0);
+      gradient.addColorStop(0, color);
+      gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(t.dir === 1 ? t.x : t.x - TAIL, t.y - 2, TAIL, 4);
+    }
   }
 
   /**
@@ -515,34 +575,39 @@ export class TimelineRenderer {
     const focusBubble = this.focus?.kind === 'bubble' ? this.focus.members[0] : undefined;
     let focusBox: { x0: number; x1: number; cy: number; h: number } | null = null;
 
-    const bars = new Path2D();
-    const approxBars = new Path2D();
-    const dots = new Path2D();
-    const approxDots = new Path2D();
+    const { highlight } = this;
+    const normal = new MarkerPaths();
+    const lit = new MarkerPaths();
     const labels: Label[] = [];
-    const tails: { x: number; y: number; dir: number }[] = [];
     let ring: Path2D | null = null;
 
     const addMarker = (i: number, cy: number) => {
       const ext = markerExtent(data, coords, i, left, k);
       const approx = data.approx[i] === 1;
+      const paths = highlight?.has(i) ? lit : normal;
       if (ext.bar) {
         // Recorte a la pantalla con margen para que los extremos redondeados queden fuera.
         const x0 = Math.max(ext.x0, -BAR_HEIGHT);
         const x1 = Math.min(ext.x1, w + BAR_HEIGHT);
         const width = Math.max(x1 - x0, MARKER);
         const radius = Math.min(BAR_HEIGHT / 2, width / 2);
-        (approx ? approxBars : bars).roundRect(x0, cy - BAR_HEIGHT / 2, width, BAR_HEIGHT, radius);
+        (approx ? paths.approxBars : paths.bars).roundRect(
+          x0,
+          cy - BAR_HEIGHT / 2,
+          width,
+          BAR_HEIGHT,
+          radius,
+        );
         if (i === selected) {
           ring = new Path2D();
           ring.roundRect(x0 - 3, cy - BAR_HEIGHT / 2 - 3, width + 6, BAR_HEIGHT + 6, radius + 3);
         }
       } else {
-        const path = approx ? approxDots : dots;
+        const path = approx ? paths.approxDots : paths.dots;
         path.moveTo(ext.center + MARKER / 2, cy);
         path.arc(ext.center, cy, MARKER / 2, 0, Math.PI * 2);
         const open = data.open[i] as number;
-        if (open) tails.push({ x: ext.center, y: cy, dir: open === 1 ? 1 : -1 });
+        if (open) paths.tails.push({ x: ext.center, y: cy, dir: open === 1 ? 1 : -1 });
         if (i === selected) {
           ring = new Path2D();
           ring.arc(ext.center, cy, MARKER / 2 + 4, 0, Math.PI * 2);
@@ -564,23 +629,25 @@ export class TimelineRenderer {
         const type = data.events[item.index]?.t;
         const text = data.labels[item.index] ?? '';
         const labelW = this.labelWidth(item.index);
+        const dim = highlight !== null && !highlight.has(item.index);
         if (item.label === 'inside') {
           // Pegada al borde izquierdo de la pantalla mientras la barra sigue visible.
           const x = Math.max(ext.x0, 0) + INSIDE_PAD;
           const room = Math.min(ext.x1, w) - INSIDE_PAD - x;
           const icon = type && type !== 'e' ? ICON_WIDTH : 0;
           const shown = labelW <= room ? text : this.charWidths.fit(text, room - icon);
-          if (shown !== '') labels.push({ text: shown, x, y: cy, type });
+          if (shown !== '') labels.push({ text: shown, x, y: cy, type, dim });
         } else if (ext.x1 >= 0) {
           // Si el marcador ya salió por la izquierda, no se deja un trozo de texto suelto.
-          labels.push({ text, x: ext.x1 + LABEL_GAP, y: cy, type });
+          labels.push({ text, x: ext.x1 + LABEL_GAP, y: cy, type, dim });
         }
       }
     }
 
     // Fila de burbujas
     const bubbleCy = rowCenter(lane.bubbleRow);
-    const bubbles: { x: number; width: number; count: number; selected: boolean }[] = [];
+    const bubbles: { x: number; width: number; count: number; selected: boolean; lit: boolean }[] =
+      [];
     const listFirst = this.selection?.kind === 'list' ? this.selection.members[0] : undefined;
     for (const b of lane.bubbles) {
       if (b.single) {
@@ -601,37 +668,26 @@ export class TimelineRenderer {
         focusBox = { x0: x - width / 2, x1: x + width / 2, cy: bubbleCy, h: 18 };
       }
       if (x + width < 0 || x - width > w) continue;
-      bubbles.push({ x, width, count: b.members.length, selected: listFirst === b.members[0] });
+      bubbles.push({
+        x,
+        width,
+        count: b.members.length,
+        selected: listFirst === b.members[0],
+        lit: b.lit,
+      });
     }
 
-    ctx.lineWidth = 1;
-    ctx.fillStyle = fill;
-    ctx.strokeStyle = color;
-    ctx.fill(bars);
-    ctx.stroke(bars);
-    ctx.fill(approxBars);
-    ctx.fill(approxDots);
-    ctx.setLineDash([3, 2]);
-    ctx.stroke(approxBars);
-    ctx.lineWidth = 1.5;
-    ctx.stroke(approxDots);
-    ctx.setLineDash([]);
-    ctx.fillStyle = color;
-    ctx.fill(dots);
-
-    // Rangos abiertos: cola que se desvanece hacia donde no hay fecha.
-    for (const t of tails) {
-      const gradient = ctx.createLinearGradient(t.x, 0, t.x + t.dir * TAIL, 0);
-      gradient.addColorStop(0, color);
-      gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = gradient;
-      ctx.fillRect(t.dir === 1 ? t.x : t.x - TAIL, t.y - 2, TAIL, 4);
-    }
+    // Primero lo atenuado y encima lo resaltado, con el borde del color de acento.
+    if (highlight) ctx.globalAlpha = DIM_ALPHA;
+    this.drawMarkers(normal, fill, color, color, 1);
+    ctx.globalAlpha = 1;
+    if (highlight) this.drawMarkers(lit, fill, color, theme.accent, 2);
 
     ctx.font = FONT;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     for (const label of labels) {
+      ctx.globalAlpha = label.dim ? DIM_ALPHA : 1;
       let x = label.x;
       if (label.type && label.type !== 'e') {
         drawTypeIcon(ctx, label.type, x, label.y, theme.ink);
@@ -640,6 +696,7 @@ export class TimelineRenderer {
       ctx.fillStyle = theme.ink;
       ctx.fillText(label.text, x, label.y + 1);
     }
+    ctx.globalAlpha = 1;
 
     ctx.font = BOLD_FONT;
     ctx.textAlign = 'center';
@@ -648,12 +705,14 @@ export class TimelineRenderer {
       path.roundRect(b.x - b.width / 2, bubbleCy - 9, b.width, 18, 9);
       ctx.fillStyle = theme.surface;
       ctx.fill(path);
-      ctx.lineWidth = b.selected ? 3 : 1.5;
-      ctx.strokeStyle = b.selected ? theme.ink : color;
+      ctx.globalAlpha = highlight && !b.lit && !b.selected ? DIM_ALPHA : 1;
+      ctx.lineWidth = b.selected ? 3 : b.lit ? 2.5 : 1.5;
+      ctx.strokeStyle = b.selected ? theme.ink : b.lit ? theme.accent : color;
       ctx.stroke(path);
       ctx.fillStyle = theme.ink;
       ctx.fillText(bubbleLabel(b.count), b.x, bubbleCy + 1);
     }
+    ctx.globalAlpha = 1;
 
     if (ring) {
       ctx.lineWidth = 2;

@@ -77,6 +77,7 @@ export interface ViewLayout {
  * Calcula la colocación de los eventos para una vista: ventana de media pantalla a cada lado,
  * carriles por macrocategoría, filas, etiquetas y burbujas.
  * `labelWidth(i)` da el ancho de la etiqueta del evento i (icono incluido).
+ * `first` son los eventos resaltados: se colocan antes que los demás.
  */
 export function buildLayout(
   data: PreparedEvents,
@@ -86,6 +87,7 @@ export function buildLayout(
   height: number,
   labelWidth: (i: number) => number,
   include: (i: number) => boolean = () => true,
+  first: ReadonlySet<number> | null = null,
 ): ViewLayout {
   const left = view.center - view.span / 2;
   const k = width / view.span;
@@ -94,6 +96,7 @@ export function buildLayout(
   const pxLeft = -width / 2;
   const pxRight = 1.5 * width;
   const items: LayoutItemInput[] = [];
+  const later: LayoutItemInput[] = [];
   for (const i of data.order) {
     if (!include(i)) continue;
     const u0 = data.point[i] ? (coords.um[i] as number) : (coords.u0[i] as number);
@@ -105,7 +108,7 @@ export function buildLayout(
     const x1 = Math.min(m.x1, pxRight + MARKER);
     if (x1 < pxLeft || x0 > pxRight) continue;
     const center = m.bar ? (Math.max(x0, pxLeft) + Math.min(x1, pxRight)) / 2 : m.center;
-    items.push({
+    (first && !first.has(i) ? later : items).push({
       index: i,
       lane: data.lane[i] as number,
       x0,
@@ -116,6 +119,7 @@ export function buildLayout(
       onScreen: x1 >= 0 && x0 <= width,
     });
   }
+  for (const item of later) items.push(item);
   const lanes = layoutLanes(items, LANE_COUNT, {
     height,
     screenWidth: width,

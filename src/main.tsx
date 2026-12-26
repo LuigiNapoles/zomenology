@@ -26,6 +26,7 @@ import { EventPanel, focusEvent } from './ui/EventPanel';
 import { FiltersPanel } from './ui/FiltersPanel';
 import { IconFilter } from './ui/icons';
 import { LearnButtons } from './ui/LearnButtons';
+import { HighlightBar } from './ui/HighlightBar';
 import { Minimap } from './ui/Minimap';
 import { SearchBox } from './ui/SearchBox';
 import { Sidebar } from './ui/Sidebar';
@@ -295,6 +296,7 @@ function App() {
         )}
         <div class="center">
           <Toolbar store={store} />
+          <HighlightBar store={store} />
           <div class="timeline-card">
             {error && <p class="message">Error: {error}</p>}
             {!error && !dataset && <p class="message">Cargando eventos…</p>}

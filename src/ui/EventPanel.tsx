@@ -11,6 +11,7 @@ import { viewForEvent } from '../timeline/focus';
 import type { PreparedEvents } from '../timeline/prepare';
 import { Contemporaries } from './Contemporaries';
 import { trapTab } from './focus';
+import { reportText, sendReport } from './report';
 import { wikipediaUrl } from '../data/wikipedia';
 import { IconCheck, IconClipboard, IconExternal } from './icons';
 
@@ -73,6 +74,8 @@ export function EventPanel({ store, file, undated, data }: Props) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
+  /** «Avisar de un error» acaba de copiar el texto. */
+  const [reported, setReported] = useState(false);
   /** Elemento que tenía el foco al abrir la ficha: al cerrarla, el foco vuelve allí. */
   const opener = useRef<HTMLElement | null>(null);
   const previous = useRef(selection);
@@ -113,6 +116,7 @@ export function EventPanel({ store, file, undated, data }: Props) {
 
   useEffect(() => {
     setCopied(false);
+    setReported(false);
     if (!selection) setShowWith(false);
     titleRef.current?.focus();
   }, [selection]);
@@ -280,6 +284,13 @@ export function EventPanel({ store, file, undated, data }: Props) {
     }
   };
 
+  const report = async () => {
+    const text = reportText(e, section?.label ?? '', eventLink(e.id));
+    const result = await sendReport(text);
+    if (result === 'copied') setReported(true);
+    else if (result === 'failed') window.prompt('Copia el aviso y envíalo:', text);
+  };
+
   return (
     <div {...panelProps}>
       {handle}
@@ -392,7 +403,13 @@ export function EventPanel({ store, file, undated, data }: Props) {
             )}
           </>
         )}
+        <button type="button" class="report-button" onClick={() => void report()}>
+          Avisar de un error
+        </button>
       </div>
+      <p class="report-note" role="status">
+        {reported && 'Aviso copiado. Pégalo en un mensaje y añade qué está mal.'}
+      </p>
 
       {LEARN && isDated && showWith && (
         <Contemporaries

@@ -41,6 +41,13 @@ function targetLabel(t: Target, data: PreparedEvents, macros: readonly string[])
   return `${t.members.length} eventos agrupados de ${macro}, de ${formatEventDate(first)} a ${formatEventDate(last)}`;
 }
 
+/** ¿Es, o contiene, un resultado de la búsqueda resaltada? */
+function isHighlighted(t: Target, store: Store): boolean {
+  const events = store.highlight?.events;
+  if (!events) return false;
+  return t.kind === 'event' ? events.has(t.index) : t.members.some((i) => events.has(i));
+}
+
 export function TimelineView({ store, events, macros, onRenderer }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -93,11 +100,13 @@ export function TimelineView({ store, events, macros, onRenderer }: Props) {
     resize();
     renderer.setSelection(store.selection);
     renderer.setFilter(compileFilter(store.filters, events));
+    renderer.setHighlight(store.highlight?.events ?? null);
     renderer.setTheme(store.theme);
 
     let lastView = store.view;
     let lastSelection = store.selection;
     let lastFilters = store.filters;
+    let lastHighlight = store.highlight;
     const unsubscribe = store.subscribe(() => {
       if (store.view !== lastView) {
         lastView = store.view;
@@ -109,6 +118,10 @@ export function TimelineView({ store, events, macros, onRenderer }: Props) {
         renderer.setSelection(store.selection);
       }
       renderer.setTheme(store.theme);
+      if (store.highlight !== lastHighlight) {
+        lastHighlight = store.highlight;
+        renderer.setHighlight(store.highlight?.events ?? null);
+      }
       if (store.filters !== lastFilters) {
         lastFilters = store.filters;
         renderer.setFilter(compileFilter(store.filters, events));
@@ -231,6 +244,7 @@ export function TimelineView({ store, events, macros, onRenderer }: Props) {
                 onClick={() => activate(t)}
               >
                 {targetLabel(t, events, macros)}
+                {isHighlighted(t, store) && '. Resultado de la búsqueda'}
               </button>
             </li>
           );
