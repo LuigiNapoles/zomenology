@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { TimelineEvent } from '../data/types';
-import { formatOriginalDate } from '../format/dates';
+import { formatEventDate } from '../format/readable';
 import { compileFilter } from '../state/filters';
 import type { Store } from '../state/store';
 import { MACRO_SHORT, macroColor } from '../themes/macros';
@@ -32,13 +32,13 @@ function targetKey(t: Target): string {
 function targetLabel(t: Target, data: PreparedEvents, macros: readonly string[]): string {
   if (t.kind === 'event') {
     const e = data.events[t.index] as TimelineEvent;
-    return `${e.d}. ${formatOriginalDate(e.f, e.e)}. ${macros[data.lane[t.index] as number] ?? ''}`;
+    return `${e.d}. ${formatEventDate(e)}. ${macros[data.lane[t.index] as number] ?? ''}`;
   }
   // Los eventos están ordenados por fecha: el menor índice es el más antiguo.
   const first = data.events[Math.min(...t.members)] as TimelineEvent;
   const last = data.events[Math.max(...t.members)] as TimelineEvent;
   const macro = macros[data.lane[t.members[0] as number] as number] ?? '';
-  return `${t.members.length} eventos agrupados de ${macro}, de ${formatOriginalDate(first.f, first.e)} a ${formatOriginalDate(last.f, last.e)}`;
+  return `${t.members.length} eventos agrupados de ${macro}, de ${formatEventDate(first)} a ${formatEventDate(last)}`;
 }
 
 export function TimelineView({ store, events, macros, onRenderer }: Props) {

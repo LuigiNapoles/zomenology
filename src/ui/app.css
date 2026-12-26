@@ -615,6 +615,12 @@ input[type='text'] {
   margin: 0;
 }
 
+.date-source {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .panel-note {
   margin: 0 0 12px;
   color: var(--muted);

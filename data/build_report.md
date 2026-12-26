@@ -1,6 +1,6 @@
 # Informe de construcción de datos
 
-Generado: 2026-12-23 · Fuente: `data/cronologia.csv`
+Generado: 2026-12-26 · Fuente: `data/cronologia.csv`
 
 ## Recuento
 
@@ -160,7 +160,7 @@ Etiquetas de sección corregidas: «Contempt» → «Contemporánea», «Moerna�
 
 ## Forma de los datos del eje
 
-- Puntos (`inicio` = `fin`): 5.960 · Barras: 13.746
+- Puntos (`inicio` = `fin`): 5.961 · Barras: 13.745
 - Rango: -13.800.000.000 a 11.531
 
 ## Tamaño de los archivos

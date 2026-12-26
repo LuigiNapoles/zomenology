@@ -1,5 +1,5 @@
-import MiniSearch from 'minisearch';
-import { parseYearInput } from '../format/dates';
+import MiniSearch, { type Query } from 'minisearch';
+import { parseYearInput, toRoman } from '../format/dates';
 import { eventSpan } from '../timeline/time';
 import { latinForms } from './translit';
 import type { Section, TimelineEvent } from './types';
@@ -29,6 +29,33 @@ export interface YearQuery {
   end: number;
   /** El resto de lo escrito, sin la fecha («francia 1789» → «francia»). */
   text: string;
+  /** true si se ha escrito un siglo: los resultados van en orden cronológico. */
+  century?: true;
+}
+
+/** Un siglo dentro de una frase: «siglo XIII», «s. V a.C.», «siglo 13». */
+const CENTURY_IN_TEXT =
+  /(?:^|\s)(?:siglo\s+|s\.\s*|s\s+)([ivxlc]+|\d{1,3})(?:\s*(a\.?\s?c\.?|d\.?\s?c\.?))?(?=\s|$)/i;
+
+/** Último siglo que se admite, para no leer «s. C» como un siglo. */
+const LAST_CENTURY = { ac: 100, dc: 21 };
+
+function romanValue(text: string): number {
+  for (let n = 1; n <= LAST_CENTURY.ac; n++) if (toRoman(n) === text.toUpperCase()) return n;
+  return 0;
+}
+
+/** Años de un siglo: XIII = 1201–1300; V a.C. = 500–401 a.C. (final exclusivo). */
+function parseCentury(query: string): YearQuery | null {
+  const match = CENTURY_IN_TEXT.exec(query);
+  const name = match?.[1];
+  if (!match || !name) return null;
+  const n = /^\d/.test(name) ? Number(name) : romanValue(name);
+  const before = /^a/i.test(match[2] ?? '');
+  if (n < 1 || n > (before ? LAST_CENTURY.ac : LAST_CENTURY.dc)) return null;
+  const text = `${query.slice(0, match.index)} ${query.slice(match.index + match[0].length)}`;
+  const start = before ? -n * 100 : (n - 1) * 100 + 1;
+  return { start, end: start + 100, text: text.trim(), century: true };
 }
 
 /** Fecha dentro de una frase: con era («300 a.C.», «45 ka») o un año de 3 o 4 cifras. */
@@ -37,6 +64,8 @@ const YEAR_IN_TEXT =
 
 /** Separa la fecha de lo escrito en el buscador; null si no hay ninguna. */
 export function parseYearQuery(query: string): YearQuery | null {
+  const century = parseCentury(query);
+  if (century) return century;
   const whole = parseYearInput(query);
   if (whole) return { ...whole, text: '' };
   const match = YEAR_IN_TEXT.exec(query);
@@ -89,6 +118,14 @@ export function termSimilarity(query: string, term: string): number {
   while (prefix < query.length && query[prefix] === term[prefix]) prefix++;
   const distance = editDistance(query, term);
   return 1 - distance / Math.max(query.length, term.length) + (0.1 * prefix) / query.length;
+}
+
+/** ¿Puede ser una errata? Con 2 errores, solo si empieza igual (3 letras) o es una palabra larga. */
+export function isLikelyTypo(query: string, term: string): boolean {
+  if (term.startsWith(query)) return true;
+  const distance = editDistance(query, term);
+  const long = distance / Math.max(query.length, term.length) <= 0.2;
+  return distance <= 1 || long || query.slice(0, 3) === term.slice(0, 3);
 }
 
 /** Índice de búsqueda tolerante: sin mayúsculas ni tildes, por prefijo y con errores leves. */
@@ -178,9 +215,10 @@ export class SearchIndex {
 
   /**
    * Eventos que tocan esa fecha: primero los que empiezan o acaban en ella y después los que
-   * estaban en curso; en cada grupo, los más cortos antes.
+   * estaban en curso; en cada grupo, los más cortos antes. Si es un siglo, primero los que caben
+   * enteros en él, por orden cronológico.
    */
-  private searchYear({ start, end }: YearQuery): number[] {
+  private searchYear({ start, end, century }: YearQuery): number[] {
     const instant = start === end;
     const inside = (t: number) => (instant ? t === start : t >= start && t < end);
     const endsInside = (t: number) => (instant ? t === start : t > start && t <= end);
@@ -188,14 +226,24 @@ export class SearchIndex {
     for (const s of this.spans) {
       const overlaps = instant ? s.start <= start && s.end >= start : s.start < end && s.end > start;
       if (!overlaps) continue;
-      const edge = inside(s.start) || endsInside(s.end) ? 0 : 1;
+      const starts = inside(s.start);
+      const ends = endsInside(s.end);
+      const whole = !century || (starts && ends);
+      const edge = starts || ends ? (whole ? 0 : 1) : 2;
       found.push({ id: s.id, edge, length: s.end - s.start, start: s.start });
     }
-    found.sort((a, b) => a.edge - b.edge || a.length - b.length || a.start - b.start);
+    found.sort(
+      (a, b) =>
+        a.edge - b.edge ||
+        (century ? a.start - b.start || a.length - b.length : a.length - b.length || a.start - b.start),
+    );
     return found.map((f) => f.id);
   }
 
-  /** Por texto: primero lo más parecido (exacto > prefijo > con errores). */
+  /**
+   * Por texto: primero lo más parecido (exacto > prefijo). Los errores leves solo se admiten si
+   * tal como está escrito no sale nada: así «Aquiles» no trae «Aguas Azules».
+   */
   private searchText(query: string, exact = false): number[] {
     const words = tokenize(query)
       .map((word) => {
@@ -205,10 +253,23 @@ export class SearchIndex {
       .map((forms) => forms.filter((f) => f !== ''))
       .filter((forms) => forms.length > 0);
     if (words.length === 0) return [];
-    const results = this.mini.search(
-      { combineWith: 'AND', queries: words.map((forms) => ({ combineWith: 'OR', queries: forms })) },
-      exact ? { fuzzy: false, prefix: false } : {},
-    );
+    const terms: Query = {
+      combineWith: 'AND',
+      queries: words.map((forms) => ({ combineWith: 'OR', queries: forms })),
+    };
+    let results = this.mini.search(terms, { fuzzy: false, prefix: !exact });
+    if (results.length === 0 && !exact) {
+      const likely = new Map<string, boolean>();
+      const matches = (form: string, term: string): boolean => {
+        const key = `${form} ${term}`;
+        let value = likely.get(key);
+        if (value === undefined) likely.set(key, (value = isLikelyTypo(form, term)));
+        return value;
+      };
+      results = this.mini
+        .search(terms)
+        .filter((r) => words.every((forms) => forms.some((f) => r.terms.some((t) => matches(f, t)))));
+    }
     // Las mismas palabras salen en muchos eventos: cada parecido se calcula una sola vez.
     const known = new Map<string, number>();
     const similarity = (form: string, term: string): number => {

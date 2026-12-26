@@ -1,6 +1,7 @@
 import { useMemo } from 'preact/hooks';
 import type { DataFile, TimelineEvent } from '../data/types';
-import { formatOriginalDate, formatSpan } from '../format/dates';
+import { formatSpan } from '../format/dates';
+import { formatEventDate } from '../format/readable';
 import { findContemporaries } from '../features/contemporaries';
 import { macroColor } from '../themes/macros';
 import type { PreparedEvents } from '../timeline/prepare';
@@ -50,7 +51,7 @@ export function Contemporaries({ file, data, index, filter, onOpen }: Props) {
               return (
                 <li key={e.id}>
                   <button type="button" onClick={() => onOpen(i)}>
-                    <span class="group-date">{formatOriginalDate(e.f, e.e)}</span>
+                    <span class="group-date">{formatEventDate(e, true)}</span>
                     <span>{e.d}</span>
                   </button>
                 </li>

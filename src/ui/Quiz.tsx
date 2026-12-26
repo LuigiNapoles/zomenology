@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DataFile, TimelineEvent } from '../data/types';
-import { formatNumber, formatOriginalDate } from '../format/dates';
+import { formatNumber } from '../format/dates';
+import { formatEventDate } from '../format/readable';
 import {
   EMPTY_SCORE,
   ORDER_SIZE,
@@ -173,7 +174,7 @@ export function Quiz({ store, file, data, onClose }: Props) {
   };
 
   const eventOf = (i: number) => data.events[i] as TimelineEvent;
-  const date = (e: TimelineEvent) => formatOriginalDate(e.f, e.e);
+  const date = (e: TimelineEvent) => formatEventDate(e, true);
   const enough = pool.length >= (mode === 'order' ? ROUND_SIZE * ORDER_SIZE : ROUND_SIZE);
 
   let body;

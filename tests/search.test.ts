@@ -5,6 +5,7 @@ import {
   MAX_RESULTS,
   SearchIndex,
   editDistance,
+  isLikelyTypo,
   normalizeTerm,
   parseYearQuery,
   termSimilarity,
@@ -113,6 +114,47 @@ describe('buscar por año', () => {
   it('se puede combinar con texto', () => {
     // Evento 1563: «Bastille» (14|07|1789).
     expect(ids('bastille 1789')[0]).toBe(1563);
+  });
+});
+
+describe('buscar por siglo', () => {
+  it('entiende el siglo en romanos o en cifras', () => {
+    const xiii = { start: 1201, end: 1301, text: '', century: true };
+    for (const q of ['siglo XIII', 's. xiii', 's XIII', 'siglo 13', 'siglo XIII d.C.'])
+      expect(parseYearQuery(q), q).toEqual(xiii);
+    const v = { start: -500, end: -400, text: '', century: true };
+    expect(parseYearQuery('s. V a.C.')).toEqual(v);
+    expect(parseYearQuery('siglo 5 ac')).toEqual(v);
+    expect(parseYearQuery('siglo XIII francia')).toEqual({ ...xiii, text: 'francia' });
+    for (const none of ['s. C', 'siglo XXX', 'siglo IIX', 'los Luises', 'siglo'])
+      expect(parseYearQuery(none), none).toBeNull();
+  });
+
+  it('primero los que caben enteros en el siglo, por orden cronológico', () => {
+    const spans = new Map(dated.events.map((e) => [e.id, eventSpan(e)]));
+    const inside = [...spans].filter(([, s]) => s.start >= 1201 && s.end <= 1301);
+    const hits = index.searchAll('siglo XIII');
+    expect(inside.length).toBeGreaterThan(100);
+    const top = hits.slice(0, inside.length).map((h) => h.id);
+    expect(new Set(top)).toEqual(new Set(inside.map(([id]) => id)));
+    const starts = top.map((id) => spans.get(id)?.start ?? NaN);
+    expect(starts).toEqual([...starts].sort((a, b) => a - b));
+  });
+});
+
+describe('errores al escribir', () => {
+  it('solo se admiten si tal como está escrito no sale nada', () => {
+    const hits = index.searchAll('Haussmann');
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.every((h) => /haussmann/.test(normalizeTerm(text(h.id))))).toBe(true);
+    expect(ids('Napoleom').some((id) => /Napole[oó]n/.test(text(id)))).toBe(true);
+  });
+
+  it('dos errores solo si empieza igual o es una palabra larga', () => {
+    expect(isLikelyTypo('hausman', 'haussmann')).toBe(true);
+    expect(isLikelyTypo('estalingrado', 'stalingrad')).toBe(true);
+    expect(isLikelyTypo('aquiles', 'azules')).toBe(false);
+    expect(index.searchAll('Aquiles').some((h) => /Aguas Azules/.test(text(h.id)))).toBe(false);
   });
 });
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DataFile, TimelineEvent } from '../data/types';
-import { DATE_TYPE_NAMES, formatDuration, formatNumber, formatOriginalDate } from '../format/dates';
+import { DATE_TYPE_NAMES, formatDuration, formatNumber } from '../format/dates';
+import { formatEventDate, sourceDate } from '../format/readable';
 import { LEARN } from '../features/flags';
 import { compileFilter } from '../state/filters';
 import { eventHash } from '../state/persist';
@@ -188,7 +189,7 @@ export function EventPanel({ store, file, undated, data }: Props) {
             return (
               <li key={e.id}>
                 <button type="button" onClick={() => store.select({ kind: 'event', index: i })}>
-                  <span class="group-date">{formatOriginalDate(e.f, e.e)}</span>
+                  <span class="group-date">{formatEventDate(e, true)}</span>
                   <span>{e.d}</span>
                 </button>
               </li>
@@ -228,7 +229,7 @@ export function EventPanel({ store, file, undated, data }: Props) {
                   }
                 >
                   <span class="group-date">
-                    {hit.dated ? formatOriginalDate(e.f, e.e) : 'Sin fecha'} ·{' '}
+                    {hit.dated ? formatEventDate(e, true) : 'Sin fecha'} ·{' '}
                     {file.sections[e.s]?.label}
                   </span>
                   <span>{e.d}</span>
@@ -254,6 +255,7 @@ export function EventPanel({ store, file, undated, data }: Props) {
   if (!e) return null;
   const section = file.sections[e.s];
   const macro = section?.macro ?? 0;
+  const source = sourceDate(e);
   const duration = isDated ? durationText(e, data, index) : null;
   const hidden = isDated && filter !== null && !filter(index);
 
@@ -342,7 +344,10 @@ export function EventPanel({ store, file, undated, data }: Props) {
         {isDated && (
           <>
             <dt>Fecha</dt>
-            <dd>{formatOriginalDate(e.f, e.e)}</dd>
+            <dd>
+              {formatEventDate(e)}
+              {source && <span class="date-source">En los apuntes: {source}</span>}
+            </dd>
           </>
         )}
         {duration && (

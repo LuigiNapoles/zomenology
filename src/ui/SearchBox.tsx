@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { MAX_RESULTS, type SearchHit, type SearchIndex } from '../data/search';
 import type { DataFile, TimelineEvent } from '../data/types';
-import { formatNumber, formatOriginalDate } from '../format/dates';
+import { formatNumber } from '../format/dates';
+import { formatEventDate } from '../format/readable';
 import type { Store } from '../state/store';
 import type { PreparedEvents } from '../timeline/prepare';
 import { focusEvent } from './EventPanel';
@@ -105,8 +106,8 @@ export function SearchBox({ store, index, file, undated, data }: Props) {
         ref={inputRef}
         type="search"
         class="search-input"
-        placeholder="Buscar texto o año ( / )"
-        aria-label="Buscar eventos por texto o año"
+        placeholder="Buscar texto, año o siglo ( / )"
+        aria-label="Buscar eventos por texto, año o siglo"
         role="combobox"
         list={undefined}
         aria-expanded={showList}
@@ -147,8 +148,7 @@ export function SearchBox({ store, index, file, undated, data }: Props) {
               >
                 <span class="search-desc">{e.d}</span>
                 <span class="search-meta">
-                  {hit.dated ? formatOriginalDate(e.f, e.e) : 'Sin fecha'} ·{' '}
-                  {file.sections[e.s]?.label}
+                  {hit.dated ? formatEventDate(e, true) : 'Sin fecha'} · {file.sections[e.s]?.label}
                 </span>
               </li>
             );
