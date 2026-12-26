@@ -12,6 +12,8 @@ const MAX_PASSES = 4;
 export const LABEL_GAP = 4;
 /** Margen interior de la etiqueta dentro de una barra. */
 export const INSIDE_PAD = 6;
+/** Trozo visible de una barra desde el que se escribe dentro el nombre, aunque sea recortado. */
+export const MIN_INSIDE = 60;
 
 export interface LayoutItemInput {
   index: number;
@@ -28,7 +30,7 @@ export interface LayoutItemInput {
   onScreen?: boolean;
 }
 
-/** none = sin etiqueta; inside = dentro de la barra; right = a la derecha del marcador. */
+/** none = sin etiqueta; inside = dentro de la barra (recortada si no cabe); right = a la derecha. */
 export type LabelMode = 'none' | 'inside' | 'right';
 
 export interface PlacedItem {
@@ -64,6 +66,43 @@ export interface LayoutOptions {
   originPx?: number;
 }
 
+/**
+ * Cuántas filas tienen ocupado cada píxel. Si en un píxel lo están todas, nada que lo pise cabe
+ * ya en ninguna, y se descarta sin mirar fila por fila: con la cronología entera a la vista son
+ * casi todos los eventos.
+ */
+class Coverage {
+  private base: number;
+  private counts: Uint16Array;
+
+  constructor(
+    private rows: number,
+    winLeft: number,
+    winRight: number,
+  ) {
+    this.base = Math.floor(winLeft);
+    this.counts = new Uint16Array(Math.max(0, Math.ceil(winRight) - this.base) + 1);
+  }
+
+  /** Ocupa [a, b] y su separación en una fila; `prevEnd` y `nextStart` son sus vecinos en ella. */
+  add(a: number, b: number, prevEnd: number, nextStart: number): void {
+    const from = Math.max(Math.floor(a - MIN_SEPARATION) + 1, Math.ceil(prevEnd + MIN_SEPARATION));
+    const to = Math.min(Math.ceil(b + MIN_SEPARATION) - 1, Math.floor(nextStart - MIN_SEPARATION));
+    const last = Math.min(to - this.base, this.counts.length - 1);
+    for (let p = Math.max(from - this.base, 0); p <= last; p++) {
+      this.counts[p] = (this.counts[p] as number) + 1;
+    }
+  }
+
+  /** true = seguro que [a, b] no cabe en ninguna fila (basta mirar sus primeros píxeles). */
+  isFull(a: number, b: number): boolean {
+    const first = Math.max(Math.ceil(a) - this.base, 0);
+    const last = Math.min(Math.floor(b) - this.base, this.counts.length - 1, first + 15);
+    for (let p = first; p <= last; p++) if ((this.counts[p] as number) >= this.rows) return true;
+    return false;
+  }
+}
+
 /** Intervalos ocupados de una fila, ordenados y sin solapes. */
 class Row {
   private starts: number[] = [];
@@ -82,7 +121,7 @@ class Row {
     return lo === this.starts.length || (this.starts[lo] as number) >= b + MIN_SEPARATION;
   }
 
-  insert(a: number, b: number): void {
+  insert(a: number, b: number, coverage: Coverage): void {
     let lo = 0;
     let hi = this.starts.length;
     while (lo < hi) {
@@ -90,6 +129,7 @@ class Row {
       if ((this.starts[mid] as number) < a) lo = mid + 1;
       else hi = mid;
     }
+    coverage.add(a, b, this.ends[lo - 1] ?? -Infinity, this.starts[lo] ?? Infinity);
     this.starts.splice(lo, 0, a);
     this.ends.splice(lo, 0, b);
   }
@@ -98,12 +138,15 @@ class Row {
 interface LanePlacement {
   placed: PlacedItem[];
   overflow: LayoutItemInput[];
+  /** Colocados sin nombre, o con él recortado, por falta de sitio en las filas. */
+  cramped: LayoutItemInput[];
   rowsUsed: number;
 }
 
 /**
  * Coloca los eventos de un carril en `rows` filas, en orden de prioridad.
- * Cada evento entra con etiqueta si cabe; si no, solo el marcador; si tampoco, va a burbuja.
+ * Cada evento entra con etiqueta si cabe; si no, las barras la llevan dentro recortada y los
+ * demás, solo el marcador; si tampoco, va a burbuja.
  * Las barras más anchas que la pantalla (`wideFrom` px) solo pueden usar la mitad de las filas,
  * para que los periodos muy largos no tapen los eventos de la época que se está viendo.
  */
@@ -113,19 +156,22 @@ export function placeLane(
   winLeft: number,
   winRight: number,
   wideFrom = Infinity,
+  screenWidth = Infinity,
 ): LanePlacement {
   // Con un eje muy bajo puede no haber ninguna fila: entonces todo va a las burbujas.
   const wideRows = Math.min(rows, Math.max(1, Math.floor(rows / 2)));
   const rowList = Array.from({ length: rows }, () => new Row());
+  const coverage = new Coverage(rows, winLeft, winRight);
   const placed: PlacedItem[] = [];
   const overflow: LayoutItemInput[] = [];
+  const cramped: LayoutItemInput[] = [];
   let rowsUsed = 0;
 
   const tryPlace = (a: number, b: number, maxRows: number): number => {
     for (let r = 0; r < maxRows; r++) {
       const row = rowList[r] as Row;
       if (row.isFree(a, b)) {
-        row.insert(a, b);
+        row.insert(a, b, coverage);
         return r;
       }
     }
@@ -133,12 +179,21 @@ export function placeLane(
   };
 
   const place = (item: LayoutItemInput, limit: number): boolean => {
+    if (coverage.isFull(item.x0, item.x1)) return false;
     let row = -1;
     let label: LabelMode = 'none';
     let x1 = item.x1;
+    // Lo que se ve de la barra en la pantalla (en el margen, en la ventana).
+    const seenLeft = item.onScreen === false ? winLeft : Math.max(winLeft, 0);
+    const seenRight = item.onScreen === false ? winRight : Math.min(winRight, screenWidth);
+    const seen = Math.min(item.x1, seenRight) - Math.max(item.x0, seenLeft);
+    const canCut = item.bar && item.labelWidth > 0 && seen >= MIN_INSIDE;
     if (item.labelWidth > 0) {
       const visible = Math.min(item.x1, winRight) - Math.max(item.x0, winLeft);
       if (item.bar && visible >= item.labelWidth + 2 * INSIDE_PAD) {
+        label = 'inside';
+      } else if (canCut && item.x1 + LABEL_GAP >= seenRight) {
+        // A la derecha quedaría fuera de la pantalla.
         label = 'inside';
       } else {
         label = 'right';
@@ -147,9 +202,10 @@ export function placeLane(
       row = tryPlace(item.x0, x1, limit);
     }
     if (row < 0) {
-      label = 'none';
+      label = canCut ? 'inside' : 'none';
       x1 = item.x1;
       row = tryPlace(item.x0, x1, limit);
+      if (row >= 0 && item.labelWidth > 0) cramped.push(item);
     }
     if (row < 0) return false;
     rowsUsed = Math.max(rowsUsed, row + 1);
@@ -171,7 +227,7 @@ export function placeLane(
   for (const item of deferred) {
     if (!place(item, rows)) overflow.push(item);
   }
-  return { placed, overflow, rowsUsed };
+  return { placed, overflow, cramped, rowsUsed };
 }
 
 interface LaneResult {
@@ -191,18 +247,14 @@ function layoutLane(
   cap: number,
   winLeft: number,
   winRight: number,
-  wideFrom: number,
+  screenWidth: number,
 ): LaneResult {
-  const full = placeLane(items, cap, winLeft, winRight, wideFrom);
+  const full = placeLane(items, cap, winLeft, winRight, screenWidth, screenWidth);
   if (full.overflow.length === 0) {
-    const unnamed = new Set<number>();
-    for (const p of full.placed) if (p.label === 'none') unnamed.add(p.index);
-    const wantsMore =
-      unnamed.size > 0 &&
-      items.some((it) => it.onScreen !== false && it.labelWidth > 0 && unnamed.has(it.index));
+    const wantsMore = full.cramped.some((it) => it.onScreen !== false);
     return { cap, wantsMore, placement: full, eventRows: full.rowsUsed, rows: full.rowsUsed };
   }
-  const reduced = placeLane(items, cap - 1, winLeft, winRight, wideFrom);
+  const reduced = placeLane(items, cap - 1, winLeft, winRight, screenWidth, screenWidth);
   return {
     cap,
     wantsMore: reduced.overflow.some((it) => it.onScreen !== false),
@@ -257,7 +309,7 @@ export function layoutLanes(
   options: LayoutOptions,
 ): LaneLayout[] {
   const { height, winLeft, winRight, originPx = 0 } = options;
-  const wideFrom = options.screenWidth ?? Infinity;
+  const screenWidth = options.screenWidth ?? Infinity;
   // Primero lo que se ve en pantalla y después el margen, cada grupo en orden de prioridad.
   const byLane: LayoutItemInput[][] = Array.from({ length: laneCount }, () => []);
   for (const item of items) if (item.onScreen !== false) byLane[item.lane]?.push(item);
@@ -272,7 +324,7 @@ export function layoutLanes(
     lanes.length,
     Math.floor((height - lanes.length * 2 * LANE_PADDING) / ROW_HEIGHT),
   );
-  let results = lanes.map((l) => layoutLane(l.list, BASE_ROWS, winLeft, winRight, wideFrom));
+  let results = lanes.map((l) => layoutLane(l.list, BASE_ROWS, winLeft, winRight, screenWidth));
   // Se reparte el alto según lo que pide cada carril. Al dar más filas a uno puede que no las
   // use todas, y entonces se vuelven a repartir las que sobran.
   for (let pass = 0; pass < MAX_PASSES; pass++) {
@@ -286,7 +338,7 @@ export function layoutLanes(
       const fits = r.rows <= cap && (!r.wantsMore || r.cap === cap);
       if (fits) return r;
       changed = true;
-      return layoutLane(lanes[i]?.list ?? [], cap, winLeft, winRight, wideFrom);
+      return layoutLane(lanes[i]?.list ?? [], cap, winLeft, winRight, screenWidth);
     });
     if (!changed) break;
   }

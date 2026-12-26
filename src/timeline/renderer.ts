@@ -156,7 +156,6 @@ export class TimelineRenderer {
   private viewVersion = 0;
   private settled = true;
   private settleTimer: ReturnType<typeof setTimeout> | undefined;
-  private labelWidths: Float32Array;
   private charWidths: CharWidths;
   private laneSignature = '';
   private selection: Selection = null;
@@ -182,7 +181,6 @@ export class TimelineRenderer {
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) throw new Error('El navegador no permite dibujar en canvas 2D');
     this.ctx = ctx;
-    this.labelWidths = new Float32Array(data.count).fill(Number.NaN);
     this.charWidths = labelCharWidths();
   }
 
@@ -230,7 +228,7 @@ export class TimelineRenderer {
 
   /** Las tipografías han cargado: hay que volver a medir las etiquetas y recolocar. */
   fontsChanged(): void {
-    this.labelWidths.fill(Number.NaN);
+    this.data.textWidths.fill(Number.NaN);
     if (sharedMeasurer) sharedMeasurer.font = FONT;
     this.charWidths.reset();
     this.layout = null;
@@ -312,13 +310,13 @@ export class TimelineRenderer {
 
   /** Ancho de la etiqueta (icono incluido), medido una sola vez por evento. */
   private labelWidth = (i: number): number => {
-    const cached = this.labelWidths[i] as number;
-    if (!Number.isNaN(cached)) return cached;
-    const type = this.data.events[i]?.t;
-    const icon = type && type !== 'e' ? ICON_WIDTH : 0;
-    const width = this.charWidths.width(this.data.labels[i] ?? '') + icon;
-    this.labelWidths[i] = width;
-    return width;
+    const { textWidths, labels, type } = this.data;
+    let width = textWidths[i] as number;
+    if (Number.isNaN(width)) {
+      width = this.charWidths.width(labels[i] ?? '');
+      textWidths[i] = width;
+    }
+    return type[i] === 0 ? width : width + ICON_WIDTH;
   };
 
   /**
@@ -339,7 +337,10 @@ export class TimelineRenderer {
       left + view.span > current.base.winRight ||
       k / current.base.k > 2 ||
       k / current.base.k < 0.5 ||
-      (this.settled && current.version !== this.viewVersion);
+      (this.settled &&
+        current.version !== this.viewVersion &&
+        // Al abrir, el tamaño se avisa dos veces con la misma vista: no hay nada que recolocar.
+        (left !== current.base.left || k !== current.base.k));
     if (!stale && current) return current;
 
     const base = buildLayout(
@@ -566,7 +567,10 @@ export class TimelineRenderer {
         if (item.label === 'inside') {
           // Pegada al borde izquierdo de la pantalla mientras la barra sigue visible.
           const x = Math.max(ext.x0, 0) + INSIDE_PAD;
-          if (x + labelW <= Math.min(ext.x1, w) - INSIDE_PAD) labels.push({ text, x, y: cy, type });
+          const room = Math.min(ext.x1, w) - INSIDE_PAD - x;
+          const icon = type && type !== 'e' ? ICON_WIDTH : 0;
+          const shown = labelW <= room ? text : this.charWidths.fit(text, room - icon);
+          if (shown !== '') labels.push({ text: shown, x, y: cy, type });
         } else if (ext.x1 >= 0) {
           // Si el marcador ya salió por la izquierda, no se deja un trozo de texto suelto.
           labels.push({ text, x: ext.x1 + LABEL_GAP, y: cy, type });

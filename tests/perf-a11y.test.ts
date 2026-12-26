@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_TARGETS, pickTargets, type VisibleTarget } from '../src/timeline/renderer';
-import { CharWidths, MARGIN, warmUp } from '../src/timeline/textWidth';
+import { runInSlices } from '../src/timeline/slices';
+import { CharWidths, MARGIN, measureLabels } from '../src/timeline/textWidth';
 
 describe('anchos de etiqueta por letras (Fase 7)', () => {
   it('suma los anchos de cada letra, mide cada letra una sola vez y nunca se queda corto', () => {
@@ -17,21 +18,44 @@ describe('anchos de etiqueta por letras (Fase 7)', () => {
     expect(calls).toEqual(['m', 'a', 'á', 'a']);
   });
 
-  it('mide de antemano todas las letras, en tandas', async () => {
+  it('recorta un nombre con «…» para que quepa', () => {
+    const widths = new CharWidths(() => 6);
+    expect(widths.fit('Ilustración', 200)).toBe('Ilustración');
+    const cut = widths.fit('Deforestación europea', 60);
+    expect(cut).toBe('Deforest…');
+    expect(widths.width(cut)).toBeLessThanOrEqual(60);
+    // No deja espacios ni signos sueltos antes de los puntos suspensivos.
+    expect(widths.fit('Guerra (1914)', 58)).toBe('Guerra…');
+    expect(widths.fit('Deforestación', 25)).toBe('');
+  });
+
+  it('mide de antemano todos los nombres, cada letra una sola vez', async () => {
     let measured = 0;
-    let pauses = 0;
     const widths = new CharWidths(() => {
       measured++;
       return 7;
     });
-    const count = await warmUp(widths, ['Σπήλαιον', 'Φράγχθι', 'abc'], 4, async () => {
+    const labels = ['Σπήλαιον', 'Φράγχθι', 'abc'];
+    const out = new Float32Array(3).fill(NaN);
+    await measureLabels(widths, labels, out);
+    expect(measured).toBe(new Set(labels.join('')).size);
+    expect([...out]).toEqual(labels.map((l) => widths.width(l)));
+  });
+
+  it('reparte el trabajo en tramos cortos, sin saltarse ni repetir pasos', async () => {
+    let clock = 0;
+    let pauses = 0;
+    const done: number[] = [];
+    const step = (i: number) => {
+      done.push(i);
+      clock += 5;
+    };
+    const pause = async () => {
       pauses++;
-    });
-    expect(count).toBe(new Set('ΣπήλαιονΦράγχθιabc').size);
-    expect(measured).toBe(count);
-    expect(pauses).toBe(Math.floor(count / 4));
-    // Lo ya medido no se vuelve a medir.
-    expect(await warmUp(widths, ['abc'])).toBe(0);
+    };
+    await runInSlices(10, step, 20, pause, () => clock);
+    expect(done).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(pauses).toBe(2);
   });
 });
 

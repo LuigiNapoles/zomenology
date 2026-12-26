@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import type { DataFile } from '../src/data/types';
 import { MIN_SEPARATION } from '../src/timeline/cluster';
 import {
-  INSIDE_PAD,
   LANE_PADDING,
+  MIN_INSIDE,
   ROW_HEIGHT,
   placeLane,
   shareRows,
@@ -109,6 +109,26 @@ describe('placeLane', () => {
     expect(placed[0]?.label).toBe('inside');
     expect(placed[0]?.x1).toBe(500);
   });
+
+  it('una barra que se sale de la pantalla lleva el nombre dentro, aunque haya que recortarlo', () => {
+    const bar = { index: 0, lane: 0, bar: true, labelWidth: 400, center: 0 };
+    const label = (x0: number, x1: number) =>
+      placeLane([{ ...bar, x0, x1 }], 1, -150, 450, 300, 300).placed[0]?.label;
+    expect(label(100, 450)).toBe('inside');
+    // Si se ve un trozo muy corto o acaba dentro de la pantalla, va a la derecha.
+    expect(label(280, 450)).toBe('right');
+    expect(label(100, 200)).toBe('right');
+  });
+
+  it('si no hay sitio a la derecha, el nombre va recortado dentro y el carril pide más filas', () => {
+    const items = [
+      { index: 0, lane: 0, x0: 200, x1: 300, center: 250, bar: true, labelWidth: 50 },
+      { index: 1, lane: 0, x0: 0, x1: 150, center: 75, bar: true, labelWidth: 200 },
+    ];
+    const { placed, cramped } = placeLane(items, 1, 0, 1000);
+    expect(placed.map((p) => p.label)).toEqual(['inside', 'inside']);
+    expect(cramped.map((i) => i.index)).toEqual([1]);
+  });
 });
 
 describe('shareRows', () => {
@@ -149,11 +169,11 @@ describe('colocación con los datos reales', () => {
           const gap = (lane.bubbles[i]?.x0 ?? 0) - (lane.bubbles[i - 1]?.x1 ?? 0);
           expect(gap).toBeGreaterThanOrEqual(MIN_SEPARATION);
         }
-        // Las etiquetas dentro de barra solo cuando caben en la parte visible de la ventana.
+        // Las etiquetas dentro de barra, solo si se ve un trozo suficiente (se recortan).
         for (const item of lane.items) {
           if (item.label === 'inside') {
             const visible = Math.min(item.x1, 1.5 * W) - Math.max(item.x0, -W / 2);
-            expect(visible).toBeGreaterThanOrEqual(labelWidth(item.index) + 2 * INSIDE_PAD);
+            expect(visible).toBeGreaterThanOrEqual(MIN_INSIDE);
           }
         }
         shown += lane.items.length + lane.bubbles.reduce((s, b) => s + b.members.length, 0);

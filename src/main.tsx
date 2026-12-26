@@ -19,7 +19,8 @@ import { viewForEvent } from './timeline/focus';
 import { attachKeyboard } from './timeline/interaction';
 import { prepareEvents, type PreparedEvents } from './timeline/prepare';
 import { labelCharWidths, type TimelineRenderer } from './timeline/renderer';
-import { warmUp } from './timeline/textWidth';
+import { nextTurn } from './timeline/slices';
+import { measureLabels } from './timeline/textWidth';
 import { fullView, viewAround, type ScaleMode, type View } from './timeline/scale';
 import { EventPanel, focusEvent } from './ui/EventPanel';
 import { FiltersPanel } from './ui/FiltersPanel';
@@ -144,12 +145,14 @@ function App() {
           file.events.forEach((e, i) => byId.set(e.id, { dated: true, index: i }));
           undated.events.forEach((e, i) => byId.set(e.id, { dated: false, index: i }));
           const events = prepareEvents(file);
-          // Las letras de las etiquetas se miden a tandas antes de pintar el eje (ver warmUp),
+          // Los nombres se miden en tramos cortos antes de pintar el eje (ver measureLabels),
           // con la tipografía del eje ya cargada.
           if ('fonts' in document) {
             await document.fonts.load('14px "Source Sans 3"').catch(() => undefined);
           }
-          await warmUp(labelCharWidths(), events.labels);
+          await nextTurn();
+          await measureLabels(labelCharWidths(), events.labels, events.textWidths);
+          await nextTurn();
           const ds: Dataset = { file, undated, events, byId };
           setDataset(ds);
           if (!openFromHash(ds, false) && import.meta.env.DEV) {

@@ -1,5 +1,6 @@
 import MiniSearch, { type Query } from 'minisearch';
 import { parseYearInput, toRoman } from '../format/dates';
+import { runInSlices } from '../timeline/slices';
 import { eventSpan } from '../timeline/time';
 import { latinForms } from './translit';
 import type { Section, TimelineEvent } from './types';
@@ -75,9 +76,6 @@ export function parseYearQuery(query: string): YearQuery | null {
   return { ...year, text: text.trim() };
 }
 
-/** Documentos por tanda al construir el índice poco a poco (cada tanda es una tarea corta). */
-export const INDEX_CHUNK = 400;
-
 interface SearchDoc {
   id: number;
   d: string;
@@ -132,7 +130,6 @@ export function isLikelyTypo(query: string, term: string): boolean {
 export class SearchIndex {
   private mini: MiniSearch<SearchDoc>;
   private where = new Map<number, { dated: boolean; index: number }>();
-  private pending: SearchDoc[] = [];
   private spans: { id: number; start: number; end: number }[] = [];
 
   /**
@@ -159,29 +156,29 @@ export class SearchIndex {
         combineWith: 'AND',
       },
     });
-    const docs: SearchDoc[] = [];
-    const add = (list: readonly TimelineEvent[], isDated: boolean) => {
-      list.forEach((e, index) => {
-        this.where.set(e.id, { dated: isDated, index });
-        if (isDated) this.spans.push({ id: e.id, ...eventSpan(e) });
-        docs.push({ id: e.id, d: e.d, o: e.o ?? '', sec: sections[e.s]?.label ?? '' });
-      });
-    };
-    add(dated, true);
-    add(undated, false);
-    if (deferred) this.pending = docs;
-    else this.mini.addAll(docs);
+    if (deferred) return;
+    dated.forEach((e, i) => this.add(e, true, i, sections));
+    undated.forEach((e, i) => this.add(e, false, i, sections));
   }
 
-  /** Construye el índice a tandas de INDEX_CHUNK documentos, cediendo el turno entre tandas. */
+  private add(e: TimelineEvent, dated: boolean, index: number, sections: readonly Section[]): void {
+    this.where.set(e.id, { dated, index });
+    if (dated) this.spans.push({ id: e.id, ...eventSpan(e) });
+    this.mini.add({ id: e.id, d: e.d, o: e.o ?? '', sec: sections[e.s]?.label ?? '' });
+  }
+
+  /** Construye el índice en tramos cortos, cediendo el turno entre ellos. */
   static async build(
     dated: readonly TimelineEvent[],
     undated: readonly TimelineEvent[],
     sections: readonly Section[],
   ): Promise<SearchIndex> {
     const index = new SearchIndex(dated, undated, sections, true);
-    await index.mini.addAllAsync(index.pending, { chunkSize: INDEX_CHUNK });
-    index.pending = [];
+    await runInSlices(dated.length + undated.length, (i) => {
+      const isDated = i < dated.length;
+      const at = isDated ? i : i - dated.length;
+      index.add((isDated ? dated : undated)[at] as TimelineEvent, isDated, at, sections);
+    });
     return index;
   }
 

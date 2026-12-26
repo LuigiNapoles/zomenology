@@ -23,6 +23,8 @@ export interface PreparedEvents {
   /** Índices ordenados por prioridad de etiqueta: periodos más largos y descripciones más largas primero. */
   order: Int32Array;
   labels: string[];
+  /** Ancho de cada nombre en píxeles, sin el icono; NaN = sin medir. */
+  textWidths: Float32Array;
 }
 
 /** Códigos de tipo de fecha, en el orden de los filtros. */
@@ -49,6 +51,7 @@ export function prepareEvents(data: Pick<DataFile, 'events' | 'sections'>): Prep
     type: new Uint8Array(count),
     order: new Int32Array(count),
     labels: new Array<string>(count),
+    textWidths: new Float32Array(count).fill(Number.NaN),
   };
   const duration = new Float64Array(count);
   events.forEach((e, i) => {

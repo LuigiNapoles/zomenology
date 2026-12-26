@@ -1,3 +1,5 @@
+import { runInSlices } from './slices';
+
 /**
  * Ancho aproximado de un texto sumando el ancho de cada carácter, que se mide una sola vez.
  * Medir las 10.000 etiquetas una a una con measureText bloqueaba el móvil más de medio segundo;
@@ -15,10 +17,6 @@ export class CharWidths {
     this.widths.clear();
   }
 
-  has(ch: string): boolean {
-    return this.widths.has(ch);
-  }
-
   width(text: string): number {
     let total = 0;
     for (const ch of text) {
@@ -31,31 +29,40 @@ export class CharWidths {
     }
     return Math.ceil(total * MARGIN + 1);
   }
+
+  /** Recorta `text` con «…» para que quepa en `max` píxeles; '' si no caben MIN_CUT letras. */
+  fit(text: string, max: number): string {
+    if (this.width(text) <= max) return text;
+    const room = (max - 1) / MARGIN - this.width('…');
+    let total = 0;
+    let kept = '';
+    for (const ch of text) {
+      total += this.widths.get(ch) ?? 0;
+      if (total > room) break;
+      kept += ch;
+    }
+    kept = kept.replace(/[\s.,;:(…-]+$/, '');
+    return kept.length >= MIN_CUT ? `${kept}…` : '';
+  }
 }
+
+/** Letras mínimas de un nombre recortado. */
+export const MIN_CUT = 4;
 
 /** Margen de seguridad sobre la suma de anchos. */
 export const MARGIN = 1.01;
 
-/** Letras medidas por tanda en `warmUp`. */
-export const WARM_CHUNK = 40;
-
 /**
- * Mide de antemano todas las letras de `texts`, en tandas cortas que ceden el turno entre sí:
- * medir las letras griegas, cirílicas o hebreas obliga al navegador a buscar otra tipografía,
- * y hacerlo todo de golpe bloquearía la página.
+ * Mide de antemano todos los nombres y guarda sus anchos en `out`, en tramos cortos que ceden el
+ * turno entre sí: medir las letras griegas, cirílicas o hebreas obliga al navegador a buscar otra
+ * tipografía, y hacerlo todo de golpe bloquearía la página.
  */
-export async function warmUp(
+export function measureLabels(
   widths: CharWidths,
-  texts: Iterable<string>,
-  chunk = WARM_CHUNK,
-  pause: () => Promise<void> = () => new Promise((resolve) => setTimeout(resolve, 0)),
-): Promise<number> {
-  const pending = new Set<string>();
-  for (const text of texts) for (const ch of text) if (!widths.has(ch)) pending.add(ch);
-  let count = 0;
-  for (const ch of pending) {
-    widths.width(ch);
-    if (++count % chunk === 0) await pause();
-  }
-  return count;
+  labels: readonly string[],
+  out: Float32Array,
+): Promise<void> {
+  return runInSlices(labels.length, (i) => {
+    out[i] = widths.width(labels[i] ?? '');
+  });
 }
