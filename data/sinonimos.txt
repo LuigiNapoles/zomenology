@@ -1,0 +1,464 @@
+# Sinónimos del buscador. Se puede editar a mano; no cambia ningún evento.
+#
+#   A = B = C     buscar cualquiera encuentra también las otras
+#   A > B = C     buscar A encuentra también B y C, pero no al revés
+#
+# Da igual poner mayúsculas o tildes. Cada nombre puede tener varias palabras.
+
+[países y regiones]
+Alemania = Deutschland = Germany = Allemagne
+Austria = Österreich = Osterreich
+Hungría = Magyarország = Magyarorszag = Hungary
+Francia = France
+España = Spain = Espagne
+Portugal = Ptgal = Ptgl
+Italia = Italy = Italie
+Inglaterra = Ingla = England
+Escocia = Scocia = Scotland
+Escocia > Alba
+Gales = Cymru = Wales
+Irlanda = Eire = Éire = Ireland
+Gran Bretaña = Britain = Great Britain = GB
+Reino Unido = RU = UK = United Kingdom
+Británico = Brit
+Países Bajos = P Bajos = Nederland = Holanda = Holland = Netherlands
+Bélgica = Belgique = Belgium = België
+Luxemburgo = Luxembourg = Luxemburg
+Suiza = Schweiz = Suisse = Switzerland = Svizzera
+Dinamarca = Danmark = Dnmrca = Denmark
+Noruega = Norge = Norway
+Suecia = Sverige = Sweden
+Finlandia = Suomi = Finland
+Islandia = Iceland
+Escandinavia = Scandinavia
+Groenlandia = Greenland
+Polonia = Polska = Poland
+Lituania = Lit = Lietuva = Lithuania
+Letonia = Latvija = Latvia
+Estonia = Eesti
+Chequia = Česko = Cesko = República Checa
+Bohemia = Čechy = Cechy
+Bohemia > Česko = Cesko
+Checoslovaquia = Československo
+Eslovaquia = Slovakia = Slovensko
+Eslovenia = Slovenia = Slovenija
+Croacia = Hrvatska = Croatia
+Serbia = Servia = Srbija = Србија
+Montenegro = Crna Gora = Црна Гора
+Yugoslavia = Jugoslavija
+Bulgaria = България
+Rumanía = România = Romania
+Albania = Shqipëria
+Macedonia = Μακεδονία
+Grecia = Elas = Ellas = Ελλάς = Ἑλλάς = Ελλάδα = Hélade = Greece
+Chipre = Κύπρος = Cyprus
+Turquía = Turkiye = Türkiye = Turkey
+Rusia = Rossiya = Россия = Russia
+Unión Soviética = URSS = СССР = USSR
+Ucrania = Ukraine = Украина
+Bielorrusia = Belarus
+Armenia = Hayastan
+Egipto = Kemet = Misr = Egypt
+Etiopía = Ethiopia
+Argelia = Algeria = Algérie
+Marruecos = Morocco = Maroc
+Túnez = Tunisia = Tunisie
+Libia = Libya
+Sudáfrica = South Africa
+China = Zhongguo
+Japón = Nipon = Nippon = Japan
+Corea = Hanguk = Korea
+Corea > Choson
+India = Bharat
+Birmania = Burma = Myanmar
+Camboya = Kampuchea = Cambodia
+Tailandia = Thailand = Siam
+Persia = Irán
+Afganistán = Afgan
+Estados Unidos = EEUU = USA = United States
+Norteamérica > Turtle Island
+América Latina = Latinoamérica = Latam = Hispanoamérica
+Sudamérica = Sudam = Suramérica
+La Española = Hispaniola
+Unión Europea = UE
+Naciones Unidas = ONU
+OTAN = NATO
+Mediterráneo = Medit
+Baviera = Bayern = Bavaria
+Sajonia = Sachsen = Saxony
+Prusia = Preussen = Preußen
+Brandeburgo = Brandenburg
+Hesse = Hessen
+Estiria = Styria = Steiermark
+Transilvania = Erdély
+Valaquia = Wallachia
+Borgoña = Bourgogne = Burgundy
+Lorena = Lorraine
+Bretaña = Bretagne
+Normandía = Normandie
+Provenza = Provence
+Saboya = Savoia = Savoie
+Cataluña = Catalunya
+Cerdeña = Sardinia = Sardegna
+Sicilia = Trinacria = Τρινακρία = Sicily
+Creta = Krete = Κρήτη
+Tesalia = Θεσσαλία
+Peloponeso = Πελοπόννησος
+Laconia = Λακωνία
+Mesenia = Μεσσηνία
+Ática = Ἀττική
+Acaya = Ἀχαΐα
+Eubea = Εὔβοια
+Épiro = Ἤπειρος
+Beocia = Βοιωτία
+Zelanda = Zealand
+Virginia Occidental = West Virginia
+Luisiana = Louisiana
+
+[ciudades]
+Londres = London
+París = Paris
+Moscú = Moskva = Москва = Moscow
+Estalingrado = Stalingrad = Volgograd = Volgogrado
+Nóvgorod = Novgorod
+Kiev = Kyiv = Киев
+Varsovia = Warszawa = Warsaw
+Cracovia = Kraków = Krakow
+Praga = Praha = Prague
+Viena = Wien = Vienna
+Berna = Bern
+Basilea = Basel
+Ginebra = Genève = Geneva
+Zúrich = Zurich
+Ratisbona = Regensburg
+Maguncia = Mainz
+Tréveris = Trier
+Colonia > Köln
+Aquisgrán = Aachen = Aix-la-Chapelle
+Fráncfort = Frankfurt
+Hamburgo = Hamburg
+Núremberg = Nürnberg = Nuremberg
+Augsburgo = Augsburg
+Múnich = München = Munich
+Bruselas = Bruxelles = Brussel
+Amberes = Antwerpen = Anvers
+Gante = Gent = Ghent
+Brujas = Brugge = Bruges
+La Haya = Den Haag = The Hague
+Ámsterdam = Amsterdam
+Ruan = Rouen
+Burdeos = Bordeaux
+Marsella = Marseille = Μασσαλία = Massalia
+Tolosa > Toulouse
+Aviñón = Avignon
+Orleans = Orléans
+Versalles = Versaille = Versailles
+La Rochela = La Rochelle
+Florencia = Firenze = Florence
+Venecia = Venezia = Venice
+Milán = Milano
+Nápoles = Napoli = Naples
+Génova = Genova = Genoa
+Turín = Torino
+Padua = Padova
+Siracusa = Συρακοῦσαι
+Lisboa = Lisbon
+Oporto = Porto
+Barcelona = Bcn
+Nueva York = New York = NY
+Ciudad de México = CDMX
+Filadelfia = Philadelphia
+Pekín = Beijing
+Nankín = Nanking = Nanjing
+Copenhague = København = Copenhagen
+Estocolmo = Stockholm
+Atenas = Ἀθῆναι = Αθήναι = Athens
+Esparta = Σπάρτα = Sparta = Lacedemonia = Λακεδαίμων
+Corinto = Κόρινθος
+Micenas = Μυκῆναι = Μυκήναι
+Cnosos = Knossos = Κνωσσός
+Festo = Φαιστός
+Tebas = Θῆβαι = Θηβαι = Θήβη
+Troya = Troia = Τροία = Τροια = Ilión = Ἴλιον
+Tirinto = Τίρυνς
+Argos = Ἄργος = Άργος
+Mégara = Μέγαρα
+Mileto = Μίλητος
+Samos = Σάμος
+Naxos = Νάξος
+Corfú = Κέρκυρα = Corcira
+Santorini = Θήρα = Thera
+Calcis = Χαλκίς
+Tesalónica = Θεσσαλονίκη
+Nicea = Νίκαια
+Constantinopla = Κωνσταντινούπολις = Estambul = Istanbul
+Babilonia = Babi = Babylon
+Tiro = Τύρος = Tyre
+Qadesh = Kadesh = Cadesh
+
+[pueblos, periodos y nociones]
+Axum = Aksum
+Bizancio = Imperio bizantino
+Acadio = Akkad = Acad
+Hitita = Hititas = Hatti
+Azteca = Mexica
+Imperio inca = Tawantinsuyu
+Otomano = Oto = Otomanos = Otos
+Habsburgo = Habsburg = Austrias = Casa de Austria
+Borbón = Bourbon = Borbones
+Capeto = Capetos
+Médici = Médicis = Medici = Medicis
+Templarios = Orden del Temple
+Hanseática = Hansa
+Aqueos = Ἀχαιοί
+Dorios = Δωριεῖς
+Jonios = Ἴωνες
+Eolios = Αἰολεῖς
+Amazonas > Ἀμαζόνων
+Mamelucos = Mameluco
+Peste negra = Peste noire = Black Death
+Edad del Bronce > Bz = EBI
+Heládico Reciente > HR
+Minoico Medio > MM
+Guerra de la Independencia > Guerra Peninsular
+Guerra de los Siete Años = Guerra de los 7 años
+Confederación Germánica = Deutscher Bund
+Confederación del Rin = Rheinbund
+Unificación italiana = Risorgimento
+Revolución Gloriosa = Glorious Revolution
+Guerra de los Segadores = Guerra dels Segadors
+Declaración de Derechos = Bill of Rights
+Cuadernos de quejas = Cahiers de doléances
+Estados Generales = États généraux
+Compañía de las Indias Orientales = East India Company
+Cantar de Roldán = Chanson de Roland
+Cantar de los nibelungos = Nibelungenlied
+Los miserables = Les Misérables
+Las flores del mal = Les Fleurs du mal
+El origen de las especies = On the Origin of Species
+Los tres mosqueteros = Les Trois Mousquetaires
+La comedia humana = La Comédie humaine
+
+[abreviaturas de los apuntes]
+independencia = indep
+revolución = revo = révolution
+constitución = ctitución = const = constitution
+constituyente = ctituyente
+población = pob
+porcentaje = pje
+imperio = imp
+emperador = emp
+gobierno > gob
+gobernador > gob
+república = rep = république
+presidente = presi
+construcción = construc
+destrucción = destruc
+producción = produc
+crecimiento = crec
+habitantes = habs = hab
+temperatura = temp
+demográfico > demo
+próximo = prx = próx
+santo > sto
+gran príncipe > gp
+príncipe > pr
+guerra = guerre = war
+batalla = bataille = battle
+tratado = traité = treaty
+
+[personajes]
+Reyes Católicos > Fernando II Aragón = Isabel I Castilla
+Fernando el Católico = Fernando II Aragón
+Isabel la Católica = Isabel I Castilla
+Napoleón = Napo = Napoléon
+Luis XIV = Rey Sol = Louis XIV
+Luis XIV de Francia > Louis XIV
+Francisco I de Francia > François I
+Isabel I de Inglaterra > Elizabeth I
+Enrique VIII de Inglaterra > Henry VIII
+Carlomagno = Charlemagne
+Barbarroja = Barbarossa
+Colón = Colombo = Columbus
+Magallanes = Magalhães
+Juan Caboto = Giovanni Caboto
+Copérnico = Copernicus = Kopernik
+Galileo = Galilei
+Lutero = Luther
+Calvino = Cauvin = Calvin
+Zuinglio = Zwinglio = Zwingli
+Erasmo = Erasmus
+Tomás Moro = Thomas More
+Maquiavelo = Machiavelli
+Miguel Ángel = Michelangelo
+Rafael = Raffaello
+Durero = Dürer
+El Bosco = Bosch
+Vesalio = Vesalius
+Arminio = Arminius
+Moctezuma = Montezuma = Motecuhzoma
+La Malinche = Malintzin
+Juana de Arco = Jeanne d'Arc
+Ana Bolena = Anne Boleyn
+María Antonieta = Marie Antoinette
+María Estuardo = Mary Stuart
+Mazarino = Mazarin
+Richelieu = Armand Jean du Plessis
+Alejandro Farnesio = Alessandro Farnese
+Solimán = Suleiman = Süleyman
+Saladino = Salah ad-Din
+Gengis Kan = Genghis Khan
+Tamerlán = Timur
+Guillermo Tell = Wilhelm Tell
+El Cid = Rodrigo Díaz de Vivar
+Buda = Siddhartha Gautama
+Lao Tse = Laozi
+Julio César = Julius Caesar
+Virgilio = Vergilius
+Horacio = Horatius
+Séneca = Seneca
+Lucrecio = Lucretius
+Plauto = Plautus
+Tito Livio = Titus Livius
+Plinio = Plinius
+Quintiliano = Quintilianus
+Marcial = Martialis
+Adriano = Hadrianus
+Antonino Pío = Antoninus Pius
+Marco Aurelio = Marcus Aurelius
+Lenin = Ленин
+Stalin = Сталин
+Aquiles = Ἀχιλλεύς = Achilles
+Hércules = Heracles = Ἡρακλῆς
+Skanderbeg = Gjergj Kastrioti
+Jorge de Podiebrad = Jiří z Poděbrad
+Santa Teresa = Teresa de Ávila = Teresa de Jesús
+Antonio Moro = Anthonis Mor
+Teodoro de Beza = Théodore de Bèze
+Cristóbal Plantino = Christophe Plantin
+Justo Lipsio = Joest Lips
+Marqués de Sade = Donatien Alphonse François de Sade
+Lord Byron = George Gordon Byron
+George Eliot = Mary Ann Evans
+Floridablanca = José Moñino
+Ulises = Odiseo = Ὀδυσσεύς
+Héctor = Ἕκτωρ
+Príamo = Πρίαμος
+Helena = Ἑλένη
+Agamenón = Ἀγαμέμνων
+Menelao = Μενέλαος
+Clitemnestra = Κλυταιμήστρα
+Orestes = Ὀρέστης
+Electra = Ἠλέκτρα
+Ifigenia = Ἰφιγένεια
+Edipo = Οἰδίπους = Οιδιπους
+Yocasta = Ἰοκάστη
+Antígona = Ἀντιγόνη
+Creonte = Κρέων
+Tiresias = Τειρεσίας
+Teseo = Θησεύς
+Minos = Μίνως
+Perseo = Περσεύς
+Prometeo = Προμηθεύς
+Pandora = Πανδώρα
+Deucalión = Δευκαλίων
+Cadmo = Κάδμος
+Belerofonte = Βελλεροφόντης
+Áyax = Αἴας
+Néstor = Νέστωρ
+Patroclo = Πάτροκλος
+Peleo = Πηλεύς
+Neoptólemo = Νεοπτόλεμος
+Andrómaca = Ἀνδρομάχη
+Casandra = Κασσάνδρα
+Hermíone = Ἑρμιόνη
+Telémaco = Τηλέμαχος
+Eurídice = Εὐρυδίκη
+Zeus = Ζεύς
+Apolo = Ἀπόλλων
+Homero = Ὅμηρος
+Ilíada = Ἰλιάς
+Esquilo = Αἰσχύλος
+Sófocles = Σοφοκλῆς
+Eurípides = Εὐριπίδης
+Tucídides = Θουκυδίδης
+Demóstenes = Δημοσθένης
+Diógenes = Διογένης
+Sócrates = Σωκράτης
+Platón = Πλάτων
+Aristóteles = Ἀριστοτέλης
+Pericles = Περικλῆς
+Alcibíades = Ἀλκιβιάδης
+Clístenes = Κλεισθένης
+Pisístrato = Πεισίστρατος
+Licurgo = Λυκοῦργος
+Cleómenes = Κλεομένης
+Pausanias = Παυσανίας
+Ptolomeo = Πτολεμαῖος
+
+# Estos solo cuentan si se busca algo más («Luis XIV» encuentra «Louis XIV»):
+# buscar solo «Juan» no trae a todos los John, Jean y Giovanni.
+[nombres de pila]
+Alberto = Albert = Albrecht
+Alejandro = Alexandre = Alexander = Александр = Ἀλέξανδρος
+Alejo = Ἀλέξιος = Алексей
+Alfonso = Afonso
+Ana = Anne = Anna
+Andrés = André = Andrew = Andreas = Andrea
+Andrónico = Ἀνδρόνικος
+Antonio = Antoine = Anton = Anthony
+Balduino = Baldwin = Baudouin
+Basilio = Василий = Βασίλειος
+Boleslao = Bolesław
+Bernardo = Bernard = Bernhard
+Carlos = Charles = Karl = Carlo = Carl
+Casimiro = Kazimierz
+Catalina = Catherine = Caterina = Katharina
+Constantino = Константин = Κωνσταντῖνος
+Cristián = Christian = Kristian
+Cristina = Christine = Kristina
+Demetrio = Дмитрий = Δημήτριος
+Eduardo = Edward = Edouard = Duarte
+Enrique = Henri = Henry = Heinrich = Enrico = Henrik
+Erico = Erik = Eric
+Esteban = Étienne = Stephen = Stefan = Стефан = Istvan
+Federico = Friedrich = Frederick = Frederik = Frédéric
+Felipe = Philippe = Philip = Philipp = Filippo = Φίλιππος
+Fernando = Ferdinand = Ferrante
+Francisco = François = Francis = Franz = Francesco = Frans
+Guillermo = Guillaume = William = Wilhelm = Willem = Guglielmo
+Gustavo = Gustav
+Hugo = Hugues = Hugh
+Igor = Игорь
+Isabel = Elizabeth = Elisabeth = Isabella = Isabelle
+Jacobo = James = Jacques = Jakob = Jaime
+Jorge = George = Georges = Georg = Giorgio
+José = Joseph = Giuseppe
+Juan = Jean = John = Johann = Johannes = Giovanni = Jan = Joao = Johan = Ἰωάννης
+Juana = Jeanne = Jane = Joan = Giovanna
+Julio = Jules = Giulio
+Ladislao = Władysław = Laszlo
+León = Leo
+Leopoldo = Leopold
+Lorenzo = Laurent = Lawrence
+Lotario = Lothar = Lothaire
+Luis = Louis = Ludwig = Luigi = Ludovico
+Magno = Magnus
+Manuel = Emanuele = Emmanuel = Μανουὴλ
+Margarita = Marguerite = Margaret = Margarethe
+María = Marie = Mary = Maria
+Maximiliano = Maximilian = Maxi
+Miguel = Michel = Michael = Михаил = Μιχαὴλ
+Nicolás = Nicolas = Nicholas = Nikolaus = Niccolò = Николай
+Olga = Ольга
+Otón = Otto
+Pablo = Paul = Paolo = Paulo = Paulus
+Pedro = Pierre = Peter = Pietro = Pieter = Пётр = Petrus
+Ricardo = Richard
+Roberto = Robert
+Rodolfo = Rudolf = Rudolph
+Segismundo = Sigismund = Zygmunt
+Teodoro = Θεόδωρος = Фёдор
+Tomás = Thomas = Tommaso
+Víctor = Victor = Vittorio
+Vladimiro = Vladimir = Владимир

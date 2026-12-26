@@ -2,6 +2,7 @@ import MiniSearch, { type Query } from 'minisearch';
 import { parseYearInput, toRoman } from '../format/dates';
 import { runInSlices } from '../timeline/slices';
 import { eventSpan } from '../timeline/time';
+import { Synonyms, type Phrase } from './synonyms';
 import { latinForms } from './translit';
 import type { Section, TimelineEvent } from './types';
 
@@ -12,17 +13,32 @@ export function normalizeTerm(term: string): string {
 
 /** Las mismas palabras se repiten mucho: se normaliza cada una una sola vez. */
 const indexed = new Map<string, string[]>();
-/** Lo que se indexa de una palabra: ella misma y, si es griega o cirílica, sus formas latinas. */
+/** Contracciones de los apuntes: «dEspaña», «lAtlántico». */
+const CONTRACTION = /^[dl](?=\p{Lu})/u;
+/**
+ * Lo que se indexa de una palabra: ella misma, si es griega o cirílica sus formas latinas, y si
+ * lleva la preposición o el artículo pegados («dEspaña»), también sin ellos.
+ */
 function indexTerms(term: string): string[] {
   let t = indexed.get(term);
   if (t === undefined) {
-    t = [...new Set([normalizeTerm(term), ...latinForms(term)])].filter((x) => x !== '');
+    const bare = term.replace(CONTRACTION, '');
+    const forms = [term, bare].flatMap((w) => [normalizeTerm(w), ...latinForms(w)]);
+    t = [...new Set(forms)].filter((x) => x !== '');
     indexed.set(term, t);
   }
   return t;
 }
 
 const tokenize = MiniSearch.getDefault('tokenize') as (text: string) => string[];
+
+const splitWords = (text: string): string[] =>
+  tokenize(text)
+    .map(normalizeTerm)
+    .filter((w) => w !== '');
+
+/** Parecido de un resultado encontrado por un sinónimo: menos que igual, más que un prefijo. */
+const SYNONYM_QUALITY = 0.95;
 
 export interface YearQuery {
   start: number;
@@ -130,6 +146,7 @@ export function isLikelyTypo(query: string, term: string): boolean {
 export class SearchIndex {
   private mini: MiniSearch<SearchDoc>;
   private where = new Map<number, { dated: boolean; index: number }>();
+  private synonyms = new Synonyms(splitWords);
   private spans: { id: number; start: number; end: number }[] = [];
 
   /**
@@ -238,22 +255,43 @@ export class SearchIndex {
   }
 
   /**
-   * Por texto: primero lo más parecido (exacto > prefijo). Los errores leves solo se admiten si
-   * tal como está escrito no sale nada: así «Aquiles» no trae «Aguas Azules».
+   * Por texto: primero lo más parecido (exacto > sinónimo > prefijo). Los errores leves solo se
+   * admiten si tal como está escrito no sale nada: así «Aquiles» no trae «Aguas Azules».
    */
   private searchText(query: string, exact = false): number[] {
-    const words = tokenize(query)
-      .map((word) => {
+    const typed = tokenize(query).filter((word) => normalizeTerm(word) !== '');
+    if (typed.length === 0) return [];
+    let at = 0;
+    const slots = this.synonyms.expand(typed.map(normalizeTerm)).map(({ words, others }) => ({
+      // Cada palabra escrita, con sus formas latinas si es griega o cirílica.
+      words: typed.slice(at, (at += words.length)).map((word) => {
         const latin = latinForms(word);
         return latin.length > 0 ? latin : [normalizeTerm(word)];
-      })
-      .map((forms) => forms.filter((f) => f !== ''))
-      .filter((forms) => forms.length > 0);
-    if (words.length === 0) return [];
+      }),
+      others,
+    }));
     const terms: Query = {
       combineWith: 'AND',
-      queries: words.map((forms) => ({ combineWith: 'OR', queries: forms })),
+      queries: slots.map(({ words, others }) => ({
+        combineWith: 'OR',
+        queries: [
+          {
+            combineWith: 'AND',
+            queries: words.map((forms) => ({ combineWith: 'OR', queries: forms })),
+          },
+          // Los sinónimos, como palabras enteras: «RU» no es «Rusia».
+          ...others.map((phrase) => ({
+            combineWith: 'AND' as const,
+            queries: [...phrase],
+            fields: phrase.length > 1 ? ['d'] : ['d', 'o', 'sec'],
+            prefix: false,
+            fuzzy: false,
+          })),
+        ],
+      })),
     };
+    const bySynonym = (others: readonly Phrase[], found: readonly string[]): boolean =>
+      others.some((phrase) => phrase.every((w) => found.includes(w)));
     let results = this.mini.search(terms, { fuzzy: false, prefix: !exact });
     if (results.length === 0 && !exact) {
       const likely = new Map<string, boolean>();
@@ -265,7 +303,13 @@ export class SearchIndex {
       };
       results = this.mini
         .search(terms)
-        .filter((r) => words.every((forms) => forms.some((f) => r.terms.some((t) => matches(f, t)))));
+        .filter((r) =>
+          slots.every(
+            ({ words, others }) =>
+              bySynonym(others, r.terms) ||
+              words.every((forms) => forms.some((f) => r.terms.some((t) => matches(f, t)))),
+          ),
+        );
     }
     // Las mismas palabras salen en muchos eventos: cada parecido se calcula una sola vez.
     const known = new Map<string, number>();
@@ -278,11 +322,16 @@ export class SearchIndex {
     return results
       .map((result, order) => {
         let quality = 0;
-        for (const forms of words) {
-          let best = 0;
-          for (const f of forms)
-            for (const t of result.terms) best = Math.max(best, similarity(f, t));
-          quality += best;
+        for (const { words, others } of slots) {
+          let asTyped = 0;
+          for (const forms of words) {
+            let best = 0;
+            for (const f of forms)
+              for (const t of result.terms) best = Math.max(best, similarity(f, t));
+            asTyped += best;
+          }
+          const synonym = bySynonym(others, result.terms) ? SYNONYM_QUALITY * words.length : 0;
+          quality += Math.max(asTyped, synonym);
         }
         return { id: result.id as number, quality, order };
       })
