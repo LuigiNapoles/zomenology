@@ -9,7 +9,7 @@ Línea del tiempo de unos 10.000 eventos, del Big Bang a hoy, sacados de unos ap
 
 - **Moverse:** arrastra el eje (o usa las flechas del teclado), rueda o pellizco para el zoom. Abajo, el minimapa y los botones de salto (Big Bang, Edad Media, Hoy…).
 - **Escala:** «Lineal» reparte el tiempo por igual; «Logarítmica» da más espacio a lo reciente para ver toda la historia de un vistazo.
-- **Ficha:** toca un evento para ver sus datos. El icono de portapapeles copia un enlace directo a ese evento. Los más importantes llevan un botón a Wikipedia.
+- **Ficha:** toca un evento para ver sus datos. El icono de portapapeles copia un enlace directo a ese evento. Casi 3.000 llevan un botón a Wikipedia.
 - **Buscar y filtrar:** el buscador (tecla «/») admite errores leves; «Filtros» oculta categorías, tipos de fecha o periodos.
 - **Aprender jugando:** «¿Qué pasaba a la vez?» en la ficha, «Sorpréndeme» (evento al azar) y el «Quiz».
 - **Modo claro u oscuro:** abajo en la barra lateral.

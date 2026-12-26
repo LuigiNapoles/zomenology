@@ -25,6 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EVENTS = ROOT / "public" / "data" / "events.json"
 OUT = ROOT / "data" / "wikipedia_candidatos.csv"
+CACHE = ROOT / "data" / "_wikipedia_progreso.jsonl"  # temporal, fuera de git
 API = "https://es.wikipedia.org/w/api.php"
 # Identificación genérica del script (sin datos personales).
 UA = "cronologia-datos/1.0 (script local de un proyecto educativo)"
@@ -61,17 +62,43 @@ def candidate_title(description: str) -> str | None:
     return title
 
 
+# Formas de título que se prueban, de más a menos fiable. Siempre coincidencia exacta.
+HOW = ["texto completo", "antes de «:»", "antes de «(»"]
+
+
+def candidate_titles(description: str) -> list[tuple[str, str]]:
+    """(título, cómo) para una descripción: el texto entero, lo que va antes de «:»
+    («Paz de Augsburg: cuius regio…») y lo que va antes del primer «(» («Paul Barras (1755)…»)."""
+    text = " ".join(description.split())
+    forms = [(text, HOW[0])]
+    if ":" in text:
+        forms.append((text.split(":", 1)[0], HOW[1]))
+    if " (" in text:
+        forms.append((text.split(" (", 1)[0], HOW[2]))
+    out: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for raw, how in forms:
+        title = candidate_title(raw.strip(" ,.;"))
+        if title and len(title) >= 4 and any(c.isalpha() for c in title) and title not in seen:
+            seen.add(title)
+            out.append((title, how))
+    return out
+
+
 def resolve(titles: list[str]) -> dict[str, dict]:
     """Título del evento → {article, fragment, views} para los que existen y no son desambiguación."""
     params = {
         "action": "query",
         "titles": "|".join(titles),
         "redirects": "1",
-        "prop": "pageprops|pageviews",
+        "prop": "pageprops|pageviews|description",
         "ppprop": "disambiguation",
         "pvipdays": "30",
     }
     pages: dict[str, dict] = {}
+    # Una respuesta larga llega en varias partes y la marca de desambiguación solo viene en
+    # una de ellas: se apuntan aquí y se quitan al final.
+    ambiguous: set[str] = set()
     normalized: dict[str, str] = {}
     redirects: dict[str, tuple[str, str]] = {}
     while True:
@@ -85,7 +112,9 @@ def resolve(titles: list[str]) -> dict[str, dict]:
             if page.get("missing") or page.get("invalid"):
                 continue
             if "disambiguation" in page.get("pageprops", {}):
-                continue
+                ambiguous.add(page["title"])
+            if "desambiguación" in page.get("description", "").lower():
+                ambiguous.add(page["title"])
             views = sum(v or 0 for v in (page.get("pageviews") or {}).values())
             current = pages.get(page["title"], {"views": 0})
             pages[page["title"]] = {"views": max(views, current["views"])}
@@ -99,7 +128,7 @@ def resolve(titles: list[str]) -> dict[str, dict]:
         fragment = ""
         if t in redirects:
             t, fragment = redirects[t]
-        if t in pages:
+        if t in pages and t not in ambiguous:
             out[title] = {"article": t, "fragment": fragment, "views": pages[t]["views"]}
     return out
 
@@ -110,35 +139,55 @@ def main() -> None:
     events = json.loads(EVENTS.read_text(encoding="utf-8"))["events"]
     by_title: dict[str, list[dict]] = {}
     for e in events:
-        title = candidate_title(e["d"])
-        if title:
+        for title, _ in candidate_titles(e["d"]):
             by_title.setdefault(title, []).append(e)
     titles = list(by_title)
     print(f"{len(events)} eventos; {len(titles)} descripciones posibles como título.")
+    # Lo ya consultado se guarda en CACHE (una línea por lote), así que si el proceso se
+    # corta, al volver a lanzarlo sigue donde se quedó. Se borra al terminar.
     found: dict[str, dict] = {}
-    for start in range(0, len(titles), BATCH):
-        found.update(resolve(titles[start : start + BATCH]))
-        print(f"\r{min(start + BATCH, len(titles))}/{len(titles)} consultados", end="")
-        time.sleep(1.5)
-    print()
+    done: set[str] = set()
+    if CACHE.exists():
+        for line in CACHE.read_text(encoding="utf-8").splitlines():
+            batch = json.loads(line)
+            done.update(batch["titles"])
+            found.update(batch["found"])
+        print(f"Se sigue donde se quedó: {len(done)} ya consultados.")
+    pending = [t for t in titles if t not in done]
+    with CACHE.open("a", encoding="utf-8") as cache:
+        for start in range(0, len(pending), BATCH):
+            chunk = pending[start : start + BATCH]
+            result = resolve(chunk)
+            found.update(result)
+            cache.write(json.dumps({"titles": chunk, "found": result}, ensure_ascii=False) + "\n")
+            cache.flush()
+            print(f"{len(titles) - len(pending) + start + len(chunk)}/{len(titles)} consultados", flush=True)
+            time.sleep(1.5)
     rows = []
-    for title, info in found.items():
-        for e in by_title[title]:
-            rows.append(
-                {
-                    "id": e["id"],
-                    "descripcion": e["d"],
-                    "articulo": info["article"],
-                    "seccion_articulo": info["fragment"],
-                    "visitas_30d": info["views"],
-                }
-            )
+    for e in events:
+        # La forma más fiable que exista en Wikipedia (texto completo antes que un trozo).
+        for title, how in candidate_titles(e["d"]):
+            info = found.get(title)
+            if info:
+                rows.append(
+                    {
+                        "id": e["id"],
+                        "descripcion": e["d"],
+                        "articulo": info["article"],
+                        "seccion_articulo": info["fragment"],
+                        "visitas_30d": info["views"],
+                        "titulo_probado": title,
+                        "como": how,
+                    }
+                )
+                break
     rows.sort(key=lambda r: (-r["visitas_30d"], r["id"]))
     with OUT.open("w", encoding="utf-8", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]) if rows else ["id"])
         writer.writeheader()
         writer.writerows(rows)
     print(f"{len(rows)} eventos con artículo en Wikipedia → {OUT.relative_to(ROOT)}")
+    CACHE.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

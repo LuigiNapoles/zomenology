@@ -5,3 +5,4 @@ __pycache__/
 *.log
 .vite/
 public/data/*.json
+data/_wikipedia_progreso.jsonl

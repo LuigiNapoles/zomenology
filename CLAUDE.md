@@ -1,10 +1,10 @@
 # Cronología interactiva
 
-La especificación completa está en docs/PROYECTO.md. Léela entera antes de empezar cualquier fase.
+La especificación completa está en docs/PROYECTO.md. Léela entera antes de empezar cualquier cambio.
 
 ## Reglas de trabajo
-- Trabaja fase a fase según «Plan por fases». No empieces una fase sin cumplir los criterios de la anterior.
-- Al terminar cada fase: ejecuta los tests, comprueba sus criterios uno a uno, haz un commit «Fase N: …» y espera mi confirmación.
+- Todo cambio debe cumplir «Qué debe seguir cumpliéndose» de docs/PROYECTO.md.
+- Al terminar un cambio: ejecuta los tests, comprueba uno a uno los criterios que toque, haz un commit y espera mi confirmación.
 - No cambies decisiones del documento (stack, modelo de datos, estilos, límites de periodo) sin preguntarme antes.
 - Si algo del CSV no encaja con lo descrito, para y enséñame las filas afectadas.
 - No inventes datos ni corrijas descripciones de eventos; solo las erratas de nombres de sección indicadas.

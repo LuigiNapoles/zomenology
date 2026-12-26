@@ -167,5 +167,5 @@ Etiquetas de sección corregidas: «Contempt» → «Contemporánea», «Moerna�
 
 | Archivo | Sin comprimir | gzip |
 | --- | ---: | ---: |
-| `events.json` | 2.673 KB | 688 KB |
+| `events.json` | 2.731 KB | 704 KB |
 | `undated.json` | 21 KB | 7 KB |
